@@ -16,6 +16,9 @@ public:
 
     bool silent() const { return m_silent; }
     void play(const QString &tone);
+    // The first look for a sound device takes long enough to stall the
+    // animation, so do it while nothing moves.
+    void prepare();
 
     static constexpr int sampleRate = 48000;
     // 16-bit mono samples: "hold" rises, "release" falls.

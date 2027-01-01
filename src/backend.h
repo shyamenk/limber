@@ -60,6 +60,7 @@ public:
 signals:
     void changed();
     void exerciseChanged();
+    void started();
     void textsChanged();
     // Time to hold or to release, unless muted.
     void tone(const QString &tone);

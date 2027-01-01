@@ -88,6 +88,7 @@ void Backend::start() {
     m_elapsed = 0;
     m_finished = false;
     m_paused = false;
+    emit started();
     updateClock();
     emit exerciseChanged();
     emit changed();

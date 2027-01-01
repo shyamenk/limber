@@ -357,8 +357,10 @@ private slots:
             tones.clear();
             return names;
         };
+        QSignalSpy started(&backend, &Backend::started);
         // Rolls never stop, so they sound once to begin and once to end.
         backend.start();
+        QCOMPARE(started.count(), 1);
         backend.advance(5.1);
         QCOMPARE(heard(), QStringList{"hold"});
         backend.advance(15);

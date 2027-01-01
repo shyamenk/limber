@@ -39,6 +39,7 @@ int main(int argc, char *argv[]) {
     Figure::registerType();
     Tones tones;
     QObject::connect(&backend, &Backend::tone, &tones, &Tones::play);
+    QObject::connect(&backend, &Backend::started, &tones, &Tones::prepare);
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);

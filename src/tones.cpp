@@ -48,6 +48,10 @@ void Tones::play(const QString &tone) {
     setSilent(m_sink->error() == QAudio::OpenError);
 }
 
+void Tones::prepare() {
+    setSilent(QMediaDevices::defaultAudioOutput().isNull());
+}
+
 void Tones::setSilent(bool silent) {
     if (m_silent == silent)
         return;
