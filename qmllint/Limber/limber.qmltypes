@@ -1,0 +1,17 @@
+import QtQuick.tooling 1.2
+
+// Describes the C++ types to qmllint, which can't see qmlRegisterType().
+Module {
+    Component {
+        name: "Figure"
+        prototype: "QQuickItem"
+        exports: ["Limber/Figure 1.0"]
+        exportMetaObjectRevisions: [256]
+        Property { name: "exercise"; type: "QString" }
+        Property { name: "progress"; type: "double" }
+        Property { name: "guides"; type: "bool" }
+        Property { name: "foreground"; type: "QColor" }
+        Property { name: "background"; type: "QColor" }
+        Property { name: "accent"; type: "QColor" }
+    }
+}
