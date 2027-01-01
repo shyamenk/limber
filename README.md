@@ -2,7 +2,7 @@
 
 A guided 3-minute movement break you can do sitting at your desk, for Omarchy.
 
-Limber is at an early stage. All four routines work from start to finish; the `limber start` command and the package are still to come. See [the requirements](docs/PRD.md) and [the backlog](docs/progress/BACKLOG.md).
+Limber is at an early stage. All four routines work from start to finish; the package is still to come. See [the requirements](docs/PRD.md) and [the backlog](docs/progress/BACKLOG.md).
 
 Limber offers general movement breaks, not medical advice. No clinician has reviewed it.
 
@@ -19,6 +19,19 @@ Limber offers general movement breaks, not medical advice. No clinician has revi
 | ? | Show or hide the help: shortcuts, safety note and sources |
 | Up, Down | Scroll the help |
 | Q | Quit |
+
+## Start a routine directly
+
+`limber start <routine>` opens Limber and starts that routine, so you can use it in a script or bind it to a key.
+
+| Command | Routine |
+|---|---|
+| `limber start neck` | Neck and shoulders |
+| `limber start wrists` | Wrists |
+| `limber start back` | Back |
+| `limber start desk` | Desk reset |
+
+The first time, the safety note still comes first. `limber --help` lists the routines too.
 
 ## Your history
 

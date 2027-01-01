@@ -64,6 +64,8 @@ public:
     // No session starts until the safety note is accepted.
     Q_INVOKABLE void acceptSafety();
     Q_INVOKABLE void start();
+    // Starts the routine with this id, or once the safety note is accepted.
+    void startRoutine(const QString &id);
     Q_INVOKABLE void stop();
     Q_INVOKABLE void togglePaused();
     Q_INVOKABLE void toggleAnimated();
@@ -111,6 +113,7 @@ private:
     bool m_animated = true;
     bool m_muted = false;
     bool m_safetyAccepted = false;
+    bool m_startOnceAccepted = false;
     QString m_settings;
     SessionLog m_log;
     QDateTime m_startedAt;

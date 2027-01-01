@@ -11,12 +11,22 @@
 #include <QUrl>
 
 #include "backend.h"
+#include "commandline.h"
 #include "figure.h"
 #include "theme.h"
 #include "tones.h"
 #include "translator.h"
 
 int main(int argc, char *argv[]) {
+    QStringList arguments;
+    for (int i = 1; i < argc; ++i)
+        arguments << QString::fromLocal8Bit(argv[i]);
+    const CommandLine command(arguments);
+    // QGuiApplication aborts without a display, which an answer in the
+    // terminal doesn't need.
+    if (!command.opensWindow())
+        qputenv("QT_QPA_PLATFORM", "offscreen");
+
     QGuiApplication app(argc, argv);
     app.setApplicationName("limber");
     app.setApplicationVersion("0.1.0");
@@ -33,6 +43,9 @@ int main(int argc, char *argv[]) {
     // re-evaluated when the Omarchy language changes.
     Translator translator;
     app.installTranslator(&translator);
+
+    if (!command.opensWindow())
+        return command.answer();
 
     Theme theme;
     Backend backend;
@@ -51,6 +64,10 @@ int main(int argc, char *argv[]) {
     engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty())
         return 1;
+
+    // After the window has loaded, so loading takes no time from the session.
+    if (!command.routine().isEmpty())
+        backend.startRoutine(command.routine());
 
     // `omarchy agent look app` runs the app offscreen with these set, to see
     // the window without a display: size it to OMARCHY_LOOK_SIZE when given,
