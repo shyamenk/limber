@@ -1,10 +1,10 @@
 # Backlog
 
-Tasks are in the order they should be done. Issue numbers are added once the GitHub repository exists.
+Tasks are in the order they should be done. Each task gets its GitHub issue number when it starts.
 
 ## M1 — Figure test
 
-### T1 · feat/figure-test · Priority: High · Depends on: none
+### T1 · #1 · feat/figure-test · Priority: High · Depends on: none
 
 **What:** Draw the chin tuck and palm-up wrist stretch in code, as an animation and as still pictures.
 
@@ -14,7 +14,7 @@ Tasks are in the order they should be done. Issue numbers are added once the Git
 - [x] The figure's colours change with the theme.
 - [x] The highlighted area is visible in both exercises.
 - [x] UI: the figure is readable in a light and a dark theme (checked by eye).
-- [ ] UI: the owner approves the look. If not, Limber uses still pictures.
+- [x] UI: the owner approves the look. If not, Limber uses still pictures.
 
 **Subtasks:**
 - [x] S1: Figure item that blends a start and a hold pose — depends on: none

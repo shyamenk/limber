@@ -1,6 +1,6 @@
 # Milestones
 
-## M1 — Figure test | Status: [~] In Progress
+## M1 — Figure test | Status: [x] Done
 Draw and animate the chin tuck and palm-up wrist stretch, and get the owner's approval of the look. Depends on: none
 
 ## M2 — Session flow, with Neck and shoulders | Status: [ ] Not Started
