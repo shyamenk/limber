@@ -1,7 +1,9 @@
 #pragma once
 
 #include <QColor>
+#include <QPainterPath>
 #include <QQuickPaintedItem>
+#include <functional>
 
 // Draws one exercise, blended between its start pose (progress 0) and its
 // hold pose (progress 1).
@@ -32,6 +34,11 @@ private:
     void paintShoulderRolls(QPainter &p) const;
     void paintSideNeck(QPainter &p) const;
     void paintBladeSqueeze(QPainter &p) const;
+    QPainterPath paintTrunk(QPainter &p, const std::function<QPointF(qreal, qreal)> &place) const;
+    void paintLap(QPainter &p) const;
+    void paintTwist(QPainter &p) const;
+    void paintSideBend(QPainter &p) const;
+    void paintSeatedMarch(QPainter &p) const;
     void paintWristStretch(QPainter &p, bool palmUp) const;
     void paintPalmsTogether(QPainter &p) const;
 

@@ -81,7 +81,6 @@ ApplicationWindow {
                     radius: theme.radius
                     color: current ? theme.accent : "transparent"
                     border.color: current ? theme.accent : theme.colors.selection ?? theme.foreground
-                    opacity: modelData.available ? 1 : 0.55
 
                     RowLayout {
                         anchors.fill: parent
@@ -103,13 +102,12 @@ ApplicationWindow {
                         }
                         Label {
                             objectName: "length"
-                            text: routine.modelData.available ? qsTr("%1 min").arg(routine.modelData.minutes) : qsTr("Not ready yet")
+                            text: qsTr("%1 min").arg(routine.modelData.minutes)
                             color: routine.current ? theme.accentForeground : theme.foreground
                         }
                     }
                     MouseArea {
                         anchors.fill: parent
-                        enabled: routine.modelData.available
                         onClicked: backend.select(routine.index)
                         onDoubleClicked: backend.start()
                     }
@@ -204,6 +202,12 @@ ApplicationWindow {
             Caption { objectName: "cue"; text: backend.exercise.cue ?? ""; font.pixelSize: 18 }
             Caption { text: backend.exercise.mistake ?? "" }
             Caption { text: backend.exercise.feel ?? "" }
+            Caption {
+                objectName: "warning"
+                visible: session.ready && text !== ""
+                text: backend.exercise.warning ?? ""
+                font.bold: true
+            }
         }
     }
 

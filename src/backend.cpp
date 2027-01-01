@@ -18,9 +18,7 @@ Backend::Backend(bool clock, const QString &settings, QObject *parent)
 QVariantList Backend::routines() const {
     QVariantList list;
     for (const Routine &routine : m_routines)
-        list << QVariantMap{{"name", routine.name},
-                            {"minutes", qRound(routine.seconds() / 60)},
-                            {"available", !routine.exercises.isEmpty()}};
+        list << QVariantMap{{"name", routine.name}, {"minutes", qRound(routine.seconds() / 60)}};
     return list;
 }
 
@@ -39,6 +37,7 @@ QVariantMap Backend::exercise() const {
             {"cue", exercise.cue},
             {"mistake", exercise.mistake},
             {"feel", exercise.feel},
+            {"warning", exercise.warning},
             {"sides", exercise.sides},
             {"repetitions", exercise.repetitions},
             {"circular", exercise.circular()},
@@ -62,7 +61,7 @@ qreal Backend::progress() const {
 }
 
 void Backend::select(int routine) {
-    if (active() || routine < 0 || routine >= m_routines.size() || m_routines[routine].exercises.isEmpty())
+    if (active() || routine < 0 || routine >= m_routines.size())
         return;
     m_selected = routine;
     emit changed();
@@ -75,13 +74,13 @@ void Backend::start() {
     for (int i = 0; i < exercises.size(); ++i) {
         const Exercise &exercise = exercises[i];
         m_steps << Step{i, Ready, Routine::gap};
-        for (int side = 1; side <= exercise.sides; ++side) {
-            for (int repetition = 1; repetition <= exercise.repetitions; ++repetition) {
-                m_steps << Step{i, Move, exercise.move, side, repetition};
-                if (exercise.hold > 0)
-                    m_steps << Step{i, Hold, exercise.hold, side, repetition};
-                m_steps << Step{i, Release, exercise.move, side, repetition};
-            }
+        for (int n = 0; n < exercise.sides * exercise.repetitions; ++n) {
+            const int side = 1 + (exercise.alternates ? n % exercise.sides : n / exercise.repetitions);
+            const int repetition = 1 + (exercise.alternates ? n / exercise.sides : n % exercise.repetitions);
+            m_steps << Step{i, Move, exercise.move, side, repetition};
+            if (exercise.hold > 0)
+                m_steps << Step{i, Hold, exercise.hold, side, repetition};
+            m_steps << Step{i, Release, exercise.move, side, repetition};
         }
     }
     m_step = 0;
