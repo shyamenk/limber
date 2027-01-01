@@ -205,7 +205,7 @@ class LimberTests : public QObject {
         QTest::newRow("side neck stretch") << "side-neck";
         QTest::newRow("shoulder-blade squeeze") << "blade-squeeze";
         QTest::newRow("palm-up wrist stretch") << "wrist-palm-up";
-        QTest::newRow("palm-down wrist stretch") << "wrist-palm-down";
+        QTest::newRow("back-of-forearm stretch") << "wrist-palm-down";
         QTest::newRow("palms-together stretch") << "palms-together";
     }
 

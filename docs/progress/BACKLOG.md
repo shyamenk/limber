@@ -109,7 +109,7 @@ Tasks are in the order they should be done. Each task gets its GitHub issue numb
 - [x] 2 selects it.
 
 **Subtasks:**
-- [x] S1: Palm-down and palms-together figures — depends on: none
+- [x] S1: Back-of-forearm and palms-together figures — depends on: none
 - [x] S2: Routine data — depends on: S1
 
 ### T8 · feat/back-routine · Priority: High · Depends on: T5

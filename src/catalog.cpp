@@ -81,10 +81,10 @@ QList<Routine> Catalog::routines() {
                             15,
                             2,
                             2,
-                            tr("Palm-down wrist stretch"),
-                            tr("Arm forward, palm down. Ease your fingers up with your other hand."),
+                            tr("Back-of-forearm stretch"),
+                            tr("Arm forward, palm down. Ease your fingers down with your other hand."),
                             tr("Don't force your fingers. Stop at a mild stretch."),
-                            tr("Feel it along the inside of your forearm."),
+                            tr("Feel it along the back of your forearm."),
                             kaiser,
                             kaiserLink};
     const Exercise palmsTogether{"palms-together",

@@ -119,16 +119,18 @@ QPainterPath headFront() {
                    {-8.5, -39}});
 }
 
-// The hand seen from the thumb side, palm up, pointing right from the wrist.
+// The hand seen from the thumb side, pointing right from the wrist.
 struct Hand {
     QPainterPath outline;
     QPainterPath thumb;
 };
 
-Hand sideHand(const QPointF &wrist, qreal degrees) {
+Hand sideHand(const QPointF &wrist, qreal degrees, bool palmUp) {
     QTransform place;
     place.translate(wrist.x(), wrist.y());
     place.rotate(degrees);
+    if (!palmUp)
+        place.scale(1, -1);
     const QPainterPath outline = spline({{-3, -4.8},
                                          {4, -5.6},
                                          {11, -6.2},
@@ -141,7 +143,10 @@ Hand sideHand(const QPointF &wrist, qreal degrees) {
                                          {18, 4.9},
                                          {9, 5.6},
                                          {-3, 4.9}});
-    const QPainterPath thumb = limb({5, 0}, 3.9, {13, -2.6}, 2.9).united(limb({13, -2.6}, 2.9, {20, -3}, 2.2));
+    // Palm down, the thumb hangs clear of the palm, which tells the two apart.
+    const QPointF knuckle = palmUp ? QPointF(13, -2.6) : QPointF(13, -5.5);
+    const QPointF tip = palmUp ? QPointF(20, -3) : QPointF(20, -9.5);
+    const QPainterPath thumb = limb({5, 0}, 3.9, knuckle, 2.9).united(limb(knuckle, 2.9, tip, 2.2));
     return {place.map(outline), place.map(thumb)};
 }
 
@@ -388,21 +393,15 @@ void Figure::paintBladeSqueeze(QPainter &p) const {
 }
 
 void Figure::paintWristStretch(QPainter &p, bool palmUp) const {
-    // Palm down is the same arm upside down, so the fingers go up instead.
-    if (!palmUp) {
-        p.translate(0, 88);
-        p.scale(1, -1);
-    }
     p.translate(0, -10);
     const QPointF wrist(49, 36);
     const qreal bend = 76 * m_progress;
-    const Hand hand = sideHand(wrist, bend);
+    const Hand hand = sideHand(wrist, bend, palmUp);
 
     // The helping hand comes from behind and holds the fingers all the way.
     const QPointF grip = wrist + polar(26, bend);
-    // It always comes up from below, whichever way the arm is turned.
-    const QPointF helperElbow(-20, palmUp ? 112 : -2);
-    const QPointF helperWrist = grip + (palmUp ? QPointF(-15, 15) + QPointF(-3, -6) * m_progress : QPointF(-15, -11));
+    const QPointF helperElbow(-20, 112);
+    const QPointF helperWrist = grip + QPointF(-15, 15) + QPointF(-3, -6) * m_progress;
     const QPainterPath helperArm = limb(helperElbow, 12, helperWrist, 5.4);
     p.setBrush(mix(0.5));
     p.drawPath(helperArm.united(limb(helperWrist, 5.4, grip, 7.2)));
@@ -413,7 +412,8 @@ void Figure::paintWristStretch(QPainter &p, bool palmUp) const {
     p.setBrush(mix(0.78));
     p.drawPath(forearm.united(hand.outline).united(circle(wrist, 5.3)));
 
-    // The stretch is felt along the palm side of the forearm.
+    // The stretch is felt along the top: the inside of the forearm with the
+    // palm up, and the back of it with the palm down.
     QPainterPath band = spline({{18, 20}, {34, 24}, {46, 29}, {46, 33.5}, {34, 32.5}, {18, 31.5}});
     p.setBrush(m_accent);
     p.drawPath(band.intersected(forearm));
@@ -421,7 +421,7 @@ void Figure::paintWristStretch(QPainter &p, bool palmUp) const {
     p.setBrush(mix(0.68));
     p.drawPath(hand.thumb);
 
-    // Its fingers wrap over the palm side, so only their ends show.
+    // Its fingers wrap over the far side of the hand, so only their ends show.
     p.save();
     p.translate(grip);
     p.rotate(bend);
@@ -436,7 +436,7 @@ void Figure::paintWristStretch(QPainter &p, bool palmUp) const {
     p.drawPath(sleeve({-12, 37}, 14, {19, 36.5}, 11));
 
     if (m_guides) {
-        ghost(p, sideHand(wrist, 0).outline, mix(0.5));
+        ghost(p, sideHand(wrist, 0, palmUp).outline, mix(0.5));
         QPainterPath shaft;
         const QRectF orbit(wrist.x() - 43, wrist.y() - 43, 86, 86);
         shaft.arcMoveTo(orbit, -14);
