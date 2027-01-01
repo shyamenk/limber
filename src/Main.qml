@@ -25,6 +25,7 @@ ApplicationWindow {
     Shortcut { sequence: "Q"; onActivated: Qt.quit() }
     Shortcut { sequence: "Space"; onActivated: backend.active ? backend.togglePaused() : backend.start() }
     Shortcut { sequence: "A"; onActivated: backend.toggleAnimated() }
+    Shortcut { sequence: "M"; onActivated: backend.toggleMuted() }
     Shortcut { sequence: "1"; onActivated: backend.select(0) }
     Shortcut { sequence: "2"; onActivated: backend.select(1) }
     Shortcut { sequence: "3"; onActivated: backend.select(2) }
@@ -129,7 +130,13 @@ ApplicationWindow {
             readonly property bool ready: backend.phase === "ready"
 
             Caption {
-                text: qsTr("%1 of %2").arg(backend.position).arg(backend.exercise.count ?? 0)
+                objectName: "position"
+                text: {
+                    const position = qsTr("%1 of %2").arg(backend.position).arg(backend.exercise.count ?? 0)
+                    if (backend.muted)
+                        return position + " · " + qsTr("Muted")
+                    return tones.silent ? position + " · " + qsTr("No sound device found") : position
+                }
             }
             Caption { objectName: "name"; text: backend.exercise.name ?? ""; font.pixelSize: 28 }
 
@@ -226,6 +233,7 @@ ApplicationWindow {
                     { keys: "1 2 3", action: qsTr("Choose a routine") },
                     { keys: "← →", action: qsTr("Previous or next exercise") },
                     { keys: "Esc", action: qsTr("End the session") },
+                    { keys: "M", action: qsTr("Mute or unmute the tones") },
                     { keys: "A", action: qsTr("Switch between animation and still pictures") },
                     { keys: "?", action: qsTr("Show or hide the shortcuts") },
                     { keys: "Q", action: qsTr("Quit") }

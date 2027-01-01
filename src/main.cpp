@@ -13,6 +13,7 @@
 #include "backend.h"
 #include "figure.h"
 #include "theme.h"
+#include "tones.h"
 #include "translator.h"
 
 int main(int argc, char *argv[]) {
@@ -36,6 +37,9 @@ int main(int argc, char *argv[]) {
     Theme theme;
     Backend backend;
     Figure::registerType();
+    Tones tones;
+    QObject::connect(&backend, &Backend::tone, &tones, &Tones::play);
+    QObject::connect(&backend, &Backend::started, &tones, &Tones::prepare);
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
@@ -43,6 +47,7 @@ int main(int argc, char *argv[]) {
     engine.rootContext()->setContextProperty("translator", &translator);
     engine.rootContext()->setContextProperty("theme", &theme);
     engine.rootContext()->setContextProperty("backend", &backend);
+    engine.rootContext()->setContextProperty("tones", &tones);
     engine.load(QUrl("qrc:/Main.qml"));
     if (engine.rootObjects().isEmpty())
         return 1;

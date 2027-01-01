@@ -87,13 +87,13 @@ Tasks are in the order they should be done. Each task gets its GitHub issue numb
 **What:** Play soft hold and release tones, with a remembered mute.
 
 **Acceptance Criteria:**
-- [ ] Hold and release play different tones.
-- [ ] M mutes and unmutes.
-- [ ] The mute choice survives a restart.
+- [x] Hold and release play different tones.
+- [x] M mutes and unmutes.
+- [x] The mute choice survives a restart.
 
 **Subtasks:**
-- [ ] S1: Make the two tones — depends on: none
-- [ ] S2: Play them without slowing the window's opening — depends on: S1
+- [x] S1: Make the two tones — depends on: none
+- [x] S2: Play them without slowing the window's opening — depends on: S1
 
 ---
 

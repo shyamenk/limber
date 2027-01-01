@@ -9,3 +9,4 @@
 - `bin/lint`, and CI with its own dependency list.
 - The Neck and shoulders routine: shoulder rolls, side neck stretch, chin tuck and shoulder-blade squeeze.
 - Guided sessions that advance by themselves, with pause, skip, sides and repetitions.
+- Soft hold and release tones, with a mute that is remembered.
