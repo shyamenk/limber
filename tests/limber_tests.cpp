@@ -239,8 +239,101 @@ private slots:
 
     void routinesLastAboutThreeMinutes() {
         for (const Routine &routine : Catalog::routines())
-            QVERIFY2(routine.seconds() >= 150 && routine.seconds() <= 210,
+            QVERIFY2(routine.exercises.isEmpty() || (routine.seconds() >= 150 && routine.seconds() <= 210),
                      qPrintable(QString("%1: %2 s").arg(routine.id).arg(routine.seconds())));
+    }
+
+    void sessionRunsToTheEnd() {
+        Backend backend(false);
+        backend.start();
+        const double length = Catalog::routines().first().seconds();
+        for (double t = 0; t < length - 0.5; t += 0.25)
+            backend.advance(0.25);
+        QVERIFY(backend.active());
+        backend.advance(0.6);
+        QVERIFY(!backend.active());
+        QVERIFY(backend.finished());
+    }
+
+    void sessionGivesFiveSecondsBeforeEachExercise() {
+        Backend backend(false);
+        backend.start();
+        const QList<Exercise> exercises = Catalog::routines().first().exercises;
+        for (const Exercise &exercise : exercises) {
+            QCOMPARE(backend.exercise().value("id").toString(), exercise.id);
+            QCOMPARE(backend.phase(), QString("ready"));
+            QCOMPARE(backend.secondsLeft(), 5);
+            backend.advance(4.9);
+            QCOMPARE(backend.phase(), QString("ready"));
+            backend.advance(0.2);
+            QCOMPARE(backend.phase(), QString("move"));
+            backend.advance(exercise.seconds() - 0.1);
+        }
+        QVERIFY(backend.finished());
+    }
+
+    void sessionPausesWithoutLosingTime() {
+        Backend backend(false);
+        backend.start();
+        backend.advance(2.5);
+        backend.togglePaused();
+        backend.advance(60);
+        QCOMPARE(backend.secondsLeft(), 3);
+        backend.togglePaused();
+        backend.advance(2.4);
+        QCOMPARE(backend.phase(), QString("ready"));
+        backend.advance(0.2);
+        QCOMPARE(backend.phase(), QString("move"));
+    }
+
+    void sessionMovesBetweenExercises() {
+        Backend backend(false);
+        backend.start();
+        backend.previous();
+        QCOMPARE(backend.position(), 1);
+        backend.next();
+        QCOMPARE(backend.position(), 2);
+        backend.advance(8);
+        backend.previous();
+        QCOMPARE(backend.position(), 1);
+        QCOMPARE(backend.phase(), QString("ready"));
+        for (int i = 0; i < 4; ++i)
+            backend.next();
+        QVERIFY(!backend.active());
+        QVERIFY(backend.finished());
+
+        backend.start();
+        backend.stop();
+        QVERIFY(!backend.active());
+        QVERIFY(!backend.finished());
+    }
+
+    void sessionCountsSidesAndRepetitions() {
+        Backend backend(false);
+        backend.start();
+        backend.next();
+        QCOMPARE(backend.exercise().value("sides").toInt(), 2);
+        backend.advance(5.5);
+        QStringList seen;
+        for (int i = 0; i < 6; ++i) {
+            seen << QString("%1/%2").arg(backend.side()).arg(backend.repetition());
+            backend.advance(14);
+        }
+        QCOMPARE(seen, QStringList({"1/1", "1/2", "1/3", "2/1", "2/2", "2/3"}));
+    }
+
+    void sessionFollowsTheClock() {
+        Backend backend;
+        backend.start();
+        QTRY_COMPARE_WITH_TIMEOUT(backend.secondsLeft(), 4, 3000);
+    }
+
+    void unbuiltRoutinesCannotBeChosen() {
+        Backend backend(false);
+        backend.select(1);
+        QCOMPARE(backend.selected(), 0);
+        backend.select(7);
+        QCOMPARE(backend.selected(), 0);
     }
 
     void figureFollowsTheTheme_data() { exercises_data(); }
@@ -456,7 +549,7 @@ private slots:
         Translator translator(dir.path() + "/language");
         QCoreApplication::installTranslator(&translator);
         Theme theme(dir.path());
-        Backend backend;
+        Backend backend(false);
 
         QQmlApplicationEngine engine;
         QStringList warnings;
@@ -467,7 +560,6 @@ private slots:
         engine.rootContext()->setContextProperty("translator", &translator);
         engine.rootContext()->setContextProperty("theme", &theme);
         engine.rootContext()->setContextProperty("backend", &backend);
-        engine.setInitialProperties({{"pace", 0.25}});
         engine.load(QUrl("qrc:/Main.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());
         auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
@@ -476,33 +568,54 @@ private slots:
         window->requestActivate();
         QVERIFY(QTest::qWaitForWindowActive(window));
 
-        // Both exercises move from start to hold and back.
-        auto *moving = item(window->contentItem(), "moving");
-        QVERIFY(moving);
-        auto progress = [&] { return moving->property("progress").toReal(); };
-        for (const QString &exercise : {QString("chin-tuck"), QString("wrist-palm-up")}) {
-            QCOMPARE(moving->property("exercise").toString(), exercise);
-            QTRY_COMPARE_WITH_TIMEOUT(progress(), 1.0, 9000);
-            QTRY_COMPARE_WITH_TIMEOUT(progress(), 0.0, 9000);
-            QTest::keyClick(window, Qt::Key_Right);
-        }
+        QQuickItem *root = window->contentItem();
+        auto text = [&](const QString &name) { return item(root, name)->property("text").toString(); };
+        auto shown = [&](const QString &name) { return item(root, name)->isVisible(); };
 
-        QTRY_VERIFY_WITH_TIMEOUT(progress() > 0.1 && progress() < 0.9, 9000);
-        QTest::keyClick(window, Qt::Key_Space);
-        const qreal stopped = progress();
-        QTest::qWait(200);
-        QCOMPARE(progress(), stopped);
-        QTest::keyClick(window, Qt::Key_Space);
-        QTRY_VERIFY(progress() != stopped);
+        // Home lists the routines, with the unbuilt ones marked.
+        QVERIFY(shown("home") && !shown("session"));
+        QCOMPARE(item(item(root, "routine0"), "length")->property("text").toString(), QString("3 min"));
+        QCOMPARE(item(item(root, "routine1"), "length")->property("text").toString(), QString("Not ready yet"));
+        QCOMPARE(item(item(root, "routine2"), "length")->property("text").toString(), QString("Not ready yet"));
 
-        // Still pictures: the start, and the hold with its arrow.
+        // Space starts, and the gap shows both pictures and the cue.
+        QTest::keyClick(window, Qt::Key_Space);
+        QVERIFY(shown("session") && !shown("home"));
+        QCOMPARE(text("status"), QString("Get ready: 5"));
+        QCOMPARE(text("cue"), Catalog::routines().first().exercises.first().cue);
+        QVERIFY(shown("start") && shown("hold") && !shown("moving"));
+
+        QTest::keyClick(window, Qt::Key_Space);
+        QCOMPARE(text("status"), QString("Paused"));
+        QTest::keyClick(window, Qt::Key_Space);
+
+        QTest::keyClick(window, Qt::Key_Right);
+        QCOMPARE(text("name"), QString("Side neck stretch"));
+        QTest::keyClick(window, Qt::Key_Left);
+        QCOMPARE(text("name"), QString("Shoulder rolls"));
+        QTest::keyClick(window, Qt::Key_Right);
+
+        // The figure moves into the hold, which counts down.
+        backend.advance(6);
+        QVERIFY(shown("moving") && !shown("hold"));
+        QVERIFY(item(root, "moving")->property("progress").toReal() > 0.1);
+        backend.advance(1.5);
+        QCOMPARE(text("status"), QString("Hold: 10"));
+        QCOMPARE(item(root, "moving")->property("progress").toReal(), 1.0);
+        QCOMPARE(text("counts"), QString("First side · Repetition 1 of 3"));
+        backend.advance(3 * 14);
+        QCOMPARE(text("counts"), QString("Other side · Repetition 1 of 3"));
+        QVERIFY(item(root, "moving")->property("mirrored").toBool());
+
+        // Still pictures instead of movement.
         QTest::keyClick(window, Qt::Key_A);
-        auto *start = item(window->contentItem(), "start"), *hold = item(window->contentItem(), "hold");
-        QVERIFY(start && hold);
-        QVERIFY(start->isVisible() && hold->isVisible() && !moving->isVisible());
-        QCOMPARE(start->property("progress").toReal(), 0.0);
-        QCOMPARE(hold->property("progress").toReal(), 1.0);
-        QVERIFY(hold->property("guides").toBool());
+        QVERIFY(shown("start") && shown("hold") && !shown("moving"));
+        QCOMPARE(item(root, "start")->property("progress").toReal(), 0.0);
+        QCOMPARE(item(root, "hold")->property("progress").toReal(), 1.0);
+        QVERIFY(item(root, "hold")->property("guides").toBool());
+
+        QTest::keyClick(window, Qt::Key_Escape);
+        QVERIFY(shown("home") && !shown("session"));
 
         auto *help = window->findChild<QObject *>("help");
         QTest::keyClick(window, '?');

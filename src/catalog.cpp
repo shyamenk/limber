@@ -60,5 +60,7 @@ QList<Routine> Catalog::routines() {
                                 tr("Feel it in your shoulders and upper back."),
                                 "Vanderbilt Health, Simple desk stretches",
                                 "https://my.vanderbilthealth.com/?p=40626"};
-    return {{"neck", tr("Neck and shoulders"), {shoulderRolls, sideNeck, chinTuck, bladeSqueeze}}};
+    return {{"neck", tr("Neck and shoulders"), {shoulderRolls, sideNeck, chinTuck, bladeSqueeze}},
+            {"wrists", tr("Wrists"), {}},
+            {"back", tr("Back"), {}}};
 }

@@ -2,7 +2,7 @@
 
 A guided 3-minute movement break you can do sitting at your desk, for Omarchy.
 
-Limber is at an early stage. It currently previews two exercises, the chin tuck and the palm-up wrist stretch, to test how the figure looks. See [the requirements](docs/PRD.md) and [the backlog](docs/progress/BACKLOG.md).
+Limber is at an early stage. Neck and shoulders works from start to finish; Wrists and Back are still to come. See [the requirements](docs/PRD.md) and [the backlog](docs/progress/BACKLOG.md).
 
 Limber offers general movement breaks, not medical advice. No clinician has reviewed it.
 
@@ -10,8 +10,10 @@ Limber offers general movement breaks, not medical advice. No clinician has revi
 
 | Key | Action |
 |---|---|
-| Space | Pause or resume |
-| Left, Right | Show the other exercise |
+| Space | Start, pause or resume |
+| 1, 2, 3 | Choose a routine |
+| Left, Right | Previous or next exercise |
+| Escape | End the session |
 | A | Switch between animation and still pictures |
 | ? | Show or hide the shortcuts |
 | Q | Quit |

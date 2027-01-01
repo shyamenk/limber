@@ -19,19 +19,22 @@ ApplicationWindow {
     Material.background: theme.background
     Material.foreground: theme.foreground
 
-    // Stretches the animation; the tests shorten it.
-    property real pace: 1
     readonly property bool rightToLeft: Qt.application.layoutDirection === Qt.RightToLeft
 
     Shortcut { sequence: "?"; onActivated: help.opened ? help.close() : help.open() }
     Shortcut { sequence: "Q"; onActivated: Qt.quit() }
-    Shortcut { sequence: "Space"; enabled: backend.animated; onActivated: backend.togglePaused() }
+    Shortcut { sequence: "Space"; onActivated: backend.active ? backend.togglePaused() : backend.start() }
     Shortcut { sequence: "A"; onActivated: backend.toggleAnimated() }
-    Shortcut { sequence: "Left"; onActivated: backend.showOther() }
-    Shortcut { sequence: "Right"; onActivated: backend.showOther() }
+    Shortcut { sequence: "1"; onActivated: backend.select(0) }
+    Shortcut { sequence: "2"; onActivated: backend.select(1) }
+    Shortcut { sequence: "3"; onActivated: backend.select(2) }
+    Shortcut { sequence: "Left"; enabled: backend.active; onActivated: backend.previous() }
+    Shortcut { sequence: "Right"; enabled: backend.active; onActivated: backend.next() }
+    Shortcut { sequence: "Escape"; enabled: backend.active; onActivated: backend.stop() }
 
     component Pose: Figure {
-        exercise: backend.exercise
+        exercise: backend.exercise.id ?? ""
+        mirrored: backend.side === 2
         foreground: theme.foreground
         background: theme.background
         accent: theme.accent
@@ -51,11 +54,84 @@ ApplicationWindow {
         LayoutMirroring.childrenInherit: true
 
         ColumnLayout {
+            objectName: "home"
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 64, 480)
+            visible: !backend.active
+            spacing: 12
+
+            Caption { text: qsTr("Take a movement break"); font.pixelSize: 28 }
+            Caption {
+                objectName: "finished"
+                text: backend.finished ? qsTr("Session finished.") : qsTr("All exercises are done sitting down.")
+                bottomPadding: 12
+            }
+
+            Repeater {
+                model: backend.routines
+                delegate: Rectangle {
+                    id: routine
+                    required property int index
+                    required property var modelData
+                    readonly property bool current: index === backend.selected
+                    objectName: "routine" + index
+                    Layout.fillWidth: true
+                    implicitHeight: 56
+                    radius: theme.radius
+                    color: current ? theme.accent : "transparent"
+                    border.color: current ? theme.accent : theme.colors.selection ?? theme.foreground
+                    opacity: modelData.available ? 1 : 0.55
+
+                    RowLayout {
+                        anchors.fill: parent
+                        anchors.leftMargin: 16
+                        anchors.rightMargin: 16
+                        spacing: 16
+
+                        Label {
+                            text: routine.index + 1
+                            font.bold: true
+                            color: routine.current ? theme.accentForeground : theme.accent
+                        }
+                        Label {
+                            Layout.fillWidth: true
+                            text: routine.modelData.name
+                            font.pixelSize: 18
+                            elide: Text.ElideRight
+                            color: routine.current ? theme.accentForeground : theme.foreground
+                        }
+                        Label {
+                            objectName: "length"
+                            text: routine.modelData.available ? qsTr("%1 min").arg(routine.modelData.minutes) : qsTr("Not ready yet")
+                            color: routine.current ? theme.accentForeground : theme.foreground
+                        }
+                    }
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: routine.modelData.available
+                        onClicked: backend.select(routine.index)
+                        onDoubleClicked: backend.start()
+                    }
+                }
+            }
+
+            Caption { text: qsTr("Press Space to start, or ? for help"); topPadding: 12 }
+        }
+
+        ColumnLayout {
+            id: session
+            objectName: "session"
             anchors.fill: parent
             anchors.margins: 32
+            visible: backend.active
             spacing: 8
 
-            Caption { text: backend.name; font.pixelSize: 28 }
+            readonly property bool ready: backend.phase === "ready"
+
+            Caption {
+                text: qsTr("%1 of %2").arg(backend.position).arg(backend.exercise.count ?? 0)
+            }
+            Caption { objectName: "name"; text: backend.exercise.name ?? ""; font.pixelSize: 28 }
 
             Item {
                 Layout.fillWidth: true
@@ -64,22 +140,14 @@ ApplicationWindow {
                 Pose {
                     objectName: "moving"
                     anchors.fill: parent
-                    visible: backend.animated
-
-                    SequentialAnimation on progress {
-                        running: backend.animated
-                        paused: running && backend.paused
-                        loops: Animation.Infinite
-                        PauseAnimation { duration: 1000 * win.pace }
-                        NumberAnimation { from: 0; to: 1; duration: 1800 * win.pace; easing.type: Easing.InOutSine }
-                        PauseAnimation { duration: 2500 * win.pace }
-                        NumberAnimation { from: 1; to: 0; duration: 1800 * win.pace; easing.type: Easing.InOutSine }
-                    }
+                    visible: backend.animated && !session.ready
+                    progress: backend.progress
                 }
 
+                // The gap shows both pictures, whether or not animation is on.
                 RowLayout {
                     anchors.fill: parent
-                    visible: !backend.animated
+                    visible: !backend.animated || session.ready
                     spacing: 24
 
                     ColumnLayout {
@@ -98,16 +166,37 @@ ApplicationWindow {
                             objectName: "hold"
                             Layout.fillWidth: true
                             Layout.fillHeight: true
-                            progress: 1
+                            progress: backend.exercise.circular ? 0.33 : 1
                         }
-                        Caption { text: qsTr("Hold") }
+                        Caption { text: backend.exercise.circular ? qsTr("Move") : qsTr("Hold") }
                     }
                 }
             }
 
-            Caption { text: backend.cue; font.pixelSize: 18 }
-            Caption { text: backend.mistake }
-            Caption { text: backend.feel }
+            Caption {
+                objectName: "status"
+                font.pixelSize: 24
+                font.bold: true
+                color: theme.accent
+                text: backend.paused ? qsTr("Paused")
+                    : session.ready ? qsTr("Get ready: %1").arg(backend.secondsLeft)
+                    : backend.exercise.circular ? qsTr("Keep rolling")
+                    : backend.phase === "hold" ? qsTr("Hold: %1").arg(backend.secondsLeft)
+                    : backend.phase === "move" ? qsTr("Move slowly")
+                    : qsTr("Release slowly")
+            }
+            Caption {
+                objectName: "counts"
+                text: {
+                    const repetition = qsTr("Repetition %1 of %2").arg(backend.repetition).arg(backend.exercise.repetitions ?? 1)
+                    if (backend.exercise.sides !== 2)
+                        return repetition
+                    return (backend.side === 1 ? qsTr("First side") : qsTr("Other side")) + " · " + repetition
+                }
+            }
+            Caption { objectName: "cue"; text: backend.exercise.cue ?? ""; font.pixelSize: 18 }
+            Caption { text: backend.exercise.mistake ?? "" }
+            Caption { text: backend.exercise.feel ?? "" }
         }
     }
 
@@ -133,8 +222,10 @@ ApplicationWindow {
 
             Repeater {
                 model: [
-                    { keys: "Space", action: qsTr("Pause or resume") },
-                    { keys: "← →", action: qsTr("Show the other exercise") },
+                    { keys: "Space", action: qsTr("Start, pause or resume") },
+                    { keys: "1 2 3", action: qsTr("Choose a routine") },
+                    { keys: "← →", action: qsTr("Previous or next exercise") },
+                    { keys: "Esc", action: qsTr("End the session") },
                     { keys: "A", action: qsTr("Switch between animation and still pictures") },
                     { keys: "?", action: qsTr("Show or hide the shortcuts") },
                     { keys: "Q", action: qsTr("Quit") }
