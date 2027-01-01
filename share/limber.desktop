@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Limber
+Comment=One line on what it does
+Exec=limber %f
+Icon=limber
+Terminal=false
+Categories=Utility;
+StartupWMClass=limber
