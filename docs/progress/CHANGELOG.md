@@ -13,3 +13,4 @@
 - The Wrists routine: palm-up, back-of-forearm and palms-together stretches.
 - The Back routine: upper-body twist, side bend and seated march, with a chair warning before each.
 - The Desk reset routine: neck turn, arm across chest, overhead reach, finger spread and ankle points.
+- A session history kept on this computer, which preselects the routine finished longest ago and shows how many sessions you finished this week.

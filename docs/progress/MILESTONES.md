@@ -9,7 +9,7 @@ The home screen, timed session, tones and first full routine. Depends on: M1
 ## M3 — Wrists, Back and Desk reset | Status: [x] Done
 The other three routines. Depends on: M2
 
-## M4 — Log, command and safety | Status: [ ] Not Started
+## M4 — Log, command and safety | Status: [ ] In Progress
 Session history, `limber start`, the safety note and the help overlay. Depends on: M2
 
 ## M5 — Release | Status: [ ] Not Started

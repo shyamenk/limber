@@ -145,19 +145,19 @@ Tasks are in the order they should be done. Each task gets its GitHub issue numb
 
 ## M4 — Log, command and safety
 
-### T9 · feat/session-log · Priority: High · Depends on: T5
+### T9 · #17 · feat/session-log · Priority: High · Depends on: T5
 
 **What:** Record sessions, preselect a routine and show the weekly line.
 
 **Acceptance Criteria:**
-- [ ] A session that reaches the end is recorded as finished; one ended early as unfinished.
-- [ ] The least recently finished routine is preselected.
-- [ ] The weekly line counts finished sessions and is hidden at zero.
-- [ ] A damaged log is reported and kept, and Limber still opens.
+- [x] A session that reaches the end is recorded as finished; one ended early, including by quitting, as unfinished.
+- [x] The least recently finished routine is preselected.
+- [x] The weekly line counts finished sessions and is hidden at zero.
+- [x] A damaged log is reported and kept, and Limber still opens.
 
 **Subtasks:**
-- [ ] S1: Read and write the log atomically — depends on: none
-- [ ] S2: Preselection and weekly line — depends on: S1
+- [x] S1: Read and write the log atomically — depends on: none
+- [x] S2: Preselection and weekly line — depends on: S1
 
 ### T10 · feat/safety-and-help · Priority: High · Depends on: T5
 

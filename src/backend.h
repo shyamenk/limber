@@ -1,11 +1,13 @@
 #pragma once
 
+#include <QDateTime>
 #include <QElapsedTimer>
 #include <QObject>
 #include <QTimer>
 #include <QVariantList>
 
 #include "catalog.h"
+#include "sessionlog.h"
 
 // The routines to choose from, and the session that runs one.
 class Backend : public QObject {
@@ -17,6 +19,8 @@ class Backend : public QObject {
     Q_PROPERTY(bool paused READ paused NOTIFY changed)
     Q_PROPERTY(bool animated READ animated NOTIFY changed)
     Q_PROPERTY(bool muted READ muted NOTIFY changed)
+    Q_PROPERTY(int finishedThisWeek READ finishedThisWeek NOTIFY logChanged)
+    Q_PROPERTY(QString logProblem READ logProblem NOTIFY logChanged)
     Q_PROPERTY(QString phase READ phase NOTIFY changed)
     Q_PROPERTY(QVariantMap exercise READ exercise NOTIFY exerciseChanged)
     Q_PROPERTY(int position READ position NOTIFY exerciseChanged)
@@ -27,8 +31,12 @@ class Backend : public QObject {
 
 public:
     // Without a clock nothing moves until advance() is called, as tests do.
-    // Settings are kept in the given file, or the user's own.
-    explicit Backend(bool clock = true, const QString &settings = {}, QObject *parent = nullptr);
+    // Settings and the session log are kept in the given files, or the user's
+    // own.
+    explicit Backend(bool clock = true, const QString &settings = {}, const QString &log = {},
+                     QObject *parent = nullptr);
+    // Quitting during a session ends it early.
+    ~Backend() override;
 
     QVariantList routines() const;
     int selected() const { return m_selected; }
@@ -37,6 +45,8 @@ public:
     bool paused() const { return m_paused; }
     bool animated() const { return m_animated; }
     bool muted() const { return m_muted; }
+    int finishedThisWeek() const;
+    QString logProblem() const;
     QString phase() const;
     QVariantMap exercise() const;
     int position() const { return active() ? step().exercise + 1 : 0; }
@@ -61,6 +71,7 @@ signals:
     void changed();
     void exerciseChanged();
     void started();
+    void logChanged();
     void textsChanged();
     // Time to hold or to release, unless muted.
     void tone(const QString &tone);
@@ -78,6 +89,8 @@ private:
     const Step &step() const { return m_steps[m_step]; }
     void goToExercise(int exercise);
     void end(bool finished);
+    void record(bool finished);
+    void selectLeastRecent();
     void updateClock();
     void sound(const QString &name);
 
@@ -91,6 +104,8 @@ private:
     bool m_animated = true;
     bool m_muted = false;
     QString m_settings;
+    SessionLog m_log;
+    QDateTime m_startedAt;
     bool m_clock;
     QTimer m_timer;
     QElapsedTimer m_sinceTick;
