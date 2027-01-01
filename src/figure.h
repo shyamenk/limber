@@ -10,6 +10,7 @@ class Figure : public QQuickPaintedItem {
     Q_PROPERTY(QString exercise MEMBER m_exercise NOTIFY changed)
     Q_PROPERTY(qreal progress MEMBER m_progress NOTIFY changed)
     Q_PROPERTY(bool guides MEMBER m_guides NOTIFY changed)
+    Q_PROPERTY(bool mirrored MEMBER m_mirrored NOTIFY changed)
     Q_PROPERTY(QColor foreground MEMBER m_foreground NOTIFY changed)
     Q_PROPERTY(QColor background MEMBER m_background NOTIFY changed)
     Q_PROPERTY(QColor accent MEMBER m_accent NOTIFY changed)
@@ -25,13 +26,19 @@ signals:
 
 private:
     QColor mix(qreal foreground) const;
+    void paintSideBody(QPainter &p, const QPointF &head, const QPointF &shoulder, bool neckWorks) const;
     void paintChinTuck(QPainter &p) const;
+    void paintShoulderRolls(QPainter &p) const;
+    void paintSideNeck(QPainter &p) const;
+    void paintBladeSqueeze(QPainter &p) const;
     void paintWristPalmUp(QPainter &p) const;
 
     QString m_exercise;
     qreal m_progress = 0;
     // The start outline and the arrow that show which way to move.
     bool m_guides = true;
+    // The other side of a two-sided exercise.
+    bool m_mirrored = false;
     QColor m_foreground = Qt::white;
     QColor m_background = Qt::black;
     QColor m_accent = Qt::yellow;

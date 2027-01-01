@@ -148,16 +148,23 @@ void Figure::paint(QPainter *painter) {
     p.scale(scale, scale);
     p.setClipRect(QRectF(0, 0, canvas, canvas));
     p.setPen(Qt::NoPen);
+    if (m_mirrored) {
+        p.translate(canvas, 0);
+        p.scale(-1, 1);
+    }
     if (m_exercise == "chin-tuck")
         paintChinTuck(p);
+    else if (m_exercise == "shoulder-rolls")
+        paintShoulderRolls(p);
+    else if (m_exercise == "side-neck")
+        paintSideNeck(p);
+    else if (m_exercise == "blade-squeeze")
+        paintBladeSqueeze(p);
     else if (m_exercise == "wrist-palm-up")
         paintWristPalmUp(p);
 }
 
-void Figure::paintChinTuck(QPainter &p) const {
-    const QPointF startHead(63, 35), holdHead(52, 34);
-    const QPointF head = startHead + (holdHead - startHead) * m_progress;
-
+void Figure::paintSideBody(QPainter &p, const QPointF &head, const QPointF &shoulder, bool neckWorks) const {
     // The chair's back.
     p.setBrush(mix(0.16));
     p.drawRoundedRect(QRectF(15, 66, 5.5, 50), 3, 3);
@@ -179,8 +186,10 @@ void Figure::paintChinTuck(QPainter &p) const {
     band.lineTo(nape + QPointF(7, 3));
     band.cubicTo(nape + QPointF(6, 12), QPointF(47, 59), QPointF(43, 68));
     band.closeSubpath();
-    p.setBrush(m_accent);
-    p.drawPath(band.intersected(neck));
+    if (neckWorks) {
+        p.setBrush(m_accent);
+        p.drawPath(band.intersected(neck));
+    }
 
     const QPainterPath face = headProfile(head);
     p.setBrush(mix(0.78));
@@ -204,13 +213,163 @@ void Figure::paintChinTuck(QPainter &p) const {
     p.setBrush(mix(0.36));
     p.drawPath(torso);
     p.setBrush(mix(0.46));
-    p.drawPath(limb({46, 79}, 10, {45, 118}, 7.6));
+    p.drawPath(limb(shoulder, 10, {45, 118}, 7.6));
+}
 
+void Figure::paintChinTuck(QPainter &p) const {
+    const QPointF startHead(63, 35), holdHead(52, 34);
+    paintSideBody(p, startHead + (holdHead - startHead) * m_progress, {46, 79}, true);
     if (m_guides) {
         ghost(p, headProfile(startHead), mix(0.5));
         QPainterPath shaft(QPointF(92, 35));
         shaft.lineTo(QPointF(81, 35));
         arrow(p, shaft, m_accent);
+    }
+}
+
+void Figure::paintShoulderRolls(QPainter &p) const {
+    // Progress is once around: up, back, down and forward again.
+    const QPointF middle(46, 79);
+    const QPointF shoulder = middle + polar(5, -360 * m_progress);
+    paintSideBody(p, {52, 34}, shoulder, false);
+    p.setBrush(m_accent);
+    p.drawPath(circle(shoulder, 7));
+
+    if (m_guides) {
+        QPainterPath shaft;
+        const QRectF orbit(middle.x() - 19, middle.y() - 19, 38, 38);
+        shaft.arcMoveTo(orbit, 20);
+        shaft.arcTo(orbit, 20, 150);
+        arrow(p, shaft, m_accent);
+    }
+}
+
+void Figure::paintSideNeck(QPainter &p) const {
+    // Seen from the front. The head tips over the base of the neck.
+    const QPointF pivot(50, 56);
+    auto headAt = [&](qreal tilt) {
+        QTransform place;
+        place.translate(pivot.x(), pivot.y());
+        place.rotate(tilt);
+        return place;
+    };
+    const qreal tilt = 34 * m_progress;
+    const QTransform place = headAt(tilt);
+    const QPainterPath face = spline({{0, -42},
+                                      {8.5, -39},
+                                      {12, -30},
+                                      {11, -20},
+                                      {6.5, -11.5},
+                                      {0, -9},
+                                      {-6.5, -11.5},
+                                      {-11, -20},
+                                      {-12, -30},
+                                      {-8.5, -39}});
+
+    p.setBrush(mix(0.16));
+    p.drawRoundedRect(QRectF(27, 74, 46, 50), 4, 4);
+
+    const QPointF left = place.map(QPointF(-8, -17)), right = place.map(QPointF(8, -17));
+    QPainterPath neck(QPointF(30, 70));
+    neck.cubicTo(QPointF(41, 64), left + QPointF(-0.5, 10), left);
+    neck.lineTo(right);
+    neck.cubicTo(right + QPointF(0.5, 10), QPointF(59, 64), QPointF(70, 70));
+    neck.closeSubpath();
+    p.setBrush(mix(0.66));
+    p.drawPath(neck);
+
+    // The side the head leans away from is stretched.
+    QPainterPath band(QPointF(30, 70));
+    band.cubicTo(QPointF(41, 64), left + QPointF(-0.5, 10), left);
+    band.lineTo(place.map(QPointF(-2.5, -15)));
+    band.cubicTo(place.map(QPointF(-2.5, -8)), QPointF(46, 64), QPointF(40, 72));
+    band.closeSubpath();
+    p.setBrush(m_accent);
+    p.drawPath(band.intersected(neck));
+
+    p.setBrush(mix(0.62));
+    for (const qreal side : {-1, 1})
+        p.drawPath(place.map(circle({side * 12, -25}, 2.6)));
+    p.setBrush(mix(0.78));
+    p.drawPath(place.map(face));
+
+    p.setBrush(mix(0.46));
+    p.drawPath(limb({25, 79}, 9, {21, 118}, 7));
+    p.drawPath(limb({75, 79}, 9, {79, 118}, 7));
+    p.setBrush(mix(0.36));
+    p.drawPath(spline({{50, 70},
+                       {58, 68},
+                       {66, 67.5},
+                       {75, 70.5},
+                       {77, 80},
+                       {72, 94},
+                       {70, 118},
+                       {30, 118},
+                       {28, 94},
+                       {23, 80},
+                       {25, 70.5},
+                       {34, 67.5},
+                       {42, 68}}));
+
+    if (m_guides) {
+        ghost(p, headAt(0).map(face), mix(0.5));
+        QPainterPath shaft;
+        const QRectF orbit(pivot.x() - 50, pivot.y() - 50, 100, 100);
+        shaft.arcMoveTo(orbit, 72);
+        shaft.arcTo(orbit, 72, -32);
+        arrow(p, shaft, m_accent);
+    }
+}
+
+void Figure::paintBladeSqueeze(QPainter &p) const {
+    // Seen from behind, where the shoulder blades are.
+    p.setBrush(mix(0.66));
+    p.drawPath(sleeve({50, 44}, 7.5, {50, 70}, 8.5));
+    p.drawPath(spline({{50, 62}, {58, 64}, {70, 72}, {50, 76}, {30, 72}, {42, 64}}));
+    p.setBrush(mix(0.62));
+    for (const qreal side : {-1, 1})
+        p.drawPath(circle({50 + side * 12, 32}, 2.6));
+    p.setBrush(mix(0.78));
+    p.drawPath(spline(
+        {{50, 13}, {58.5, 16}, {62, 25}, {61, 35}, {56, 44}, {50, 46}, {44, 44}, {39, 35}, {38, 25}, {41.5, 16}}));
+
+    p.setBrush(mix(0.36));
+    p.drawPath(spline({{50, 67},
+                       {60, 65.5},
+                       {70, 66},
+                       {77, 71},
+                       {77, 80},
+                       {72, 94},
+                       {70, 118},
+                       {30, 118},
+                       {28, 94},
+                       {23, 80},
+                       {23, 71},
+                       {30, 66},
+                       {40, 65.5}}));
+
+    for (const qreal side : {-1, 1}) {
+        p.save();
+        p.translate(50, 0);
+        p.scale(side, 1);
+        // Elbows start forward, so they look closer in, and open out wide.
+        const QPointF shoulder(23, 73), elbow(30 + 9 * m_progress, 44 + 5 * m_progress), hand(3, 37);
+        p.setPen(QPen(mix(0.78), 0.7));
+        p.setBrush(mix(0.58));
+        p.drawPath(limb(elbow, 5, hand, 4));
+        p.setPen(Qt::NoPen);
+        p.setBrush(mix(0.46));
+        p.drawPath(limb(shoulder, 8, elbow, 6.2));
+
+        const qreal blade = 13.5 - 5 * m_progress;
+        p.setBrush(m_accent);
+        p.drawPath(spline({{blade - 4, 78}, {blade + 6, 77}, {blade + 5, 86}, {blade - 1, 95}, {blade - 4, 88}}));
+        if (m_guides) {
+            QPainterPath shaft(QPointF(36, 88));
+            shaft.lineTo(QPointF(27, 88));
+            arrow(p, shaft, m_accent);
+        }
+        p.restore();
     }
 }
 

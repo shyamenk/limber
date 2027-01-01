@@ -10,6 +10,7 @@ Module {
         Property { name: "exercise"; type: "QString" }
         Property { name: "progress"; type: "double" }
         Property { name: "guides"; type: "bool" }
+        Property { name: "mirrored"; type: "bool" }
         Property { name: "foreground"; type: "QColor" }
         Property { name: "background"; type: "QColor" }
         Property { name: "accent"; type: "QColor" }
