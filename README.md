@@ -14,6 +14,7 @@ Limber offers general movement breaks, not medical advice. No clinician has revi
 | 1, 2, 3 | Choose a routine |
 | Left, Right | Previous or next exercise |
 | Escape | End the session |
+| M | Mute or unmute the tones |
 | A | Switch between animation and still pictures |
 | ? | Show or hide the shortcuts |
 | Q | Quit |

@@ -1,9 +1,15 @@
 #include "backend.h"
 
 #include <QEasingCurve>
+#include <QSettings>
+#include <QStandardPaths>
 #include <QtMath>
 
-Backend::Backend(bool clock, QObject *parent) : QObject(parent), m_clock(clock) {
+Backend::Backend(bool clock, const QString &settings, QObject *parent)
+    : QObject(parent), m_settings(settings), m_clock(clock) {
+    if (m_settings.isEmpty())
+        m_settings = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/limber/settings.ini";
+    m_muted = QSettings(m_settings, QSettings::IniFormat).value("muted", false).toBool();
     m_timer.setInterval(16);
     m_timer.setTimerType(Qt::PreciseTimer);
     connect(&m_timer, &QTimer::timeout, this, [this] { advance(m_sinceTick.restart() / 1000.0); });
@@ -105,6 +111,17 @@ void Backend::toggleAnimated() {
     emit changed();
 }
 
+void Backend::toggleMuted() {
+    m_muted = !m_muted;
+    QSettings(m_settings, QSettings::IniFormat).setValue("muted", m_muted);
+    emit changed();
+}
+
+void Backend::sound(const QString &name) {
+    if (!m_muted)
+        emit tone(name);
+}
+
 void Backend::next() {
     if (active())
         goToExercise(step().exercise + 1);
@@ -123,10 +140,22 @@ void Backend::advance(double seconds) {
     while (m_elapsed >= step().seconds) {
         // What is left over counts towards the next step, so no time is lost.
         m_elapsed -= step().seconds;
-        if (++m_step == m_steps.size()) {
+        const bool circular = m_routines[m_selected].exercises[step().exercise].circular();
+        const bool last = m_step + 1 == m_steps.size();
+        // Something that never stops to hold has a tone to begin and to end.
+        if (circular && step().phase == Ready)
+            sound("hold");
+        else if (circular && (last || m_steps[m_step + 1].phase == Ready))
+            sound("release");
+        if (last) {
             end(true);
             return;
         }
+        ++m_step;
+        if (step().phase == Hold)
+            sound("hold");
+        else if (step().phase == Release && !circular)
+            sound("release");
     }
     if (step().exercise != exercise)
         emit exerciseChanged();

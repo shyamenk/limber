@@ -11,6 +11,8 @@
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QRegularExpression>
+#include <QSignalSpy>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QtTest>
 
@@ -18,6 +20,7 @@
 #include "catalog.h"
 #include "figure.h"
 #include "theme.h"
+#include "tones.h"
 #include "translator.h"
 
 namespace {
@@ -205,7 +208,7 @@ class LimberTests : public QObject {
     }
 
 private slots:
-    void initTestCase() { QQuickStyle::setStyle("Material"); Figure::registerType(); }
+    void initTestCase() { QStandardPaths::setTestModeEnabled(true); QQuickStyle::setStyle("Material"); Figure::registerType(); }
 
     void figureMovesBetweenStartAndHold_data() { exercises_data(); }
     void figureMovesBetweenStartAndHold() {
@@ -326,6 +329,68 @@ private slots:
         Backend backend;
         backend.start();
         QTRY_COMPARE_WITH_TIMEOUT(backend.secondsLeft(), 4, 3000);
+    }
+
+    void holdAndReleaseSoundDifferent() {
+        const QByteArray hold = Tones::samples("hold"), release = Tones::samples("release");
+        QVERIFY(hold != release);
+        for (const QByteArray &tone : {hold, release}) {
+            const auto *sample = reinterpret_cast<const qint16 *>(tone.constData());
+            const qsizetype count = tone.size() / 2;
+            int loudest = 0;
+            for (qsizetype i = 0; i < count; ++i)
+                loudest = qMax(loudest, qAbs(int(sample[i])));
+            // Audible, soft, and silent at both ends, so it never clicks.
+            QVERIFY(loudest > 2000 && loudest < 16000);
+            QVERIFY(qAbs(int(sample[0])) < 50 && qAbs(int(sample[count - 1])) < 50);
+        }
+    }
+
+    void sessionSoundsHoldAndRelease() {
+        QTemporaryDir dir;
+        Backend backend(false, dir.filePath("settings.ini"));
+        QSignalSpy tones(&backend, &Backend::tone);
+        auto heard = [&] {
+            QStringList names;
+            for (const auto &call : tones)
+                names << call.first().toString();
+            tones.clear();
+            return names;
+        };
+        // Rolls never stop, so they sound once to begin and once to end.
+        backend.start();
+        backend.advance(5.1);
+        QCOMPARE(heard(), QStringList{"hold"});
+        backend.advance(15);
+        QCOMPARE(heard(), QStringList{});
+        backend.advance(15);
+        QCOMPARE(backend.position(), 2);
+        QCOMPARE(heard(), QStringList{"release"});
+
+        backend.advance(5);
+        QCOMPARE(heard(), QStringList{});
+        backend.advance(2);
+        QCOMPARE(heard(), QStringList{"hold"});
+        backend.advance(10);
+        QCOMPARE(heard(), QStringList{"release"});
+    }
+
+    void muteSilencesTheTonesAndIsRemembered() {
+        QTemporaryDir dir;
+        const QString settings = dir.filePath("settings.ini");
+        {
+            Backend backend(false, settings);
+            QVERIFY(!backend.muted());
+            backend.toggleMuted();
+            QSignalSpy tones(&backend, &Backend::tone);
+            backend.start();
+            backend.advance(60);
+            QCOMPARE(tones.count(), 0);
+        }
+        Backend again(false, settings);
+        QVERIFY(again.muted());
+        again.toggleMuted();
+        QVERIFY(!Backend(false, settings).muted());
     }
 
     void unbuiltRoutinesCannotBeChosen() {
@@ -549,7 +614,8 @@ private slots:
         Translator translator(dir.path() + "/language");
         QCoreApplication::installTranslator(&translator);
         Theme theme(dir.path());
-        Backend backend(false);
+        Backend backend(false, dir.filePath("settings.ini"));
+        Tones tones;
 
         QQmlApplicationEngine engine;
         QStringList warnings;
@@ -560,6 +626,7 @@ private slots:
         engine.rootContext()->setContextProperty("translator", &translator);
         engine.rootContext()->setContextProperty("theme", &theme);
         engine.rootContext()->setContextProperty("backend", &backend);
+        engine.rootContext()->setContextProperty("tones", &tones);
         engine.load(QUrl("qrc:/Main.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());
         auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
@@ -588,6 +655,11 @@ private slots:
         QTest::keyClick(window, Qt::Key_Space);
         QCOMPARE(text("status"), QString("Paused"));
         QTest::keyClick(window, Qt::Key_Space);
+
+        QTest::keyClick(window, Qt::Key_M);
+        QCOMPARE(text("position"), QString("1 of 4 · Muted"));
+        QTest::keyClick(window, Qt::Key_M);
+        QCOMPARE(text("position"), QString("1 of 4"));
 
         QTest::keyClick(window, Qt::Key_Right);
         QCOMPARE(text("name"), QString("Side neck stretch"));
