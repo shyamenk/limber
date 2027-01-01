@@ -1,7 +1,17 @@
 {
-  "%Ln presses": { "one": "%Ln press", "other": "%Ln presses" },
-  "Count": "Count",
-  "Count one more": "Count one more",
+  "Arm forward, palm up. Ease your fingers down with your other hand.": "Arm forward, palm up. Ease your fingers down with your other hand.",
+  "Chin tuck": "Chin tuck",
+  "Don't force your fingers. Stop at a mild stretch.": "Don't force your fingers. Stop at a mild stretch.",
+  "Don't lift or drop your chin.": "Don't lift or drop your chin.",
+  "Feel it along the inside of your forearm.": "Feel it along the inside of your forearm.",
+  "Feel it at the back of your neck.": "Feel it at the back of your neck.",
+  "Glide your head straight back, as if making a double chin.": "Glide your head straight back, as if making a double chin.",
+  "Hold": "Hold",
+  "Palm-up wrist stretch": "Palm-up wrist stretch",
+  "Pause or resume": "Pause or resume",
   "Quit": "Quit",
-  "Show or hide the shortcuts": "Show or hide the shortcuts"
+  "Show or hide the shortcuts": "Show or hide the shortcuts",
+  "Show the other exercise": "Show the other exercise",
+  "Start": "Start",
+  "Switch between animation and still pictures": "Switch between animation and still pictures"
 }

@@ -1,4 +1,4 @@
-// limber — one line on what it does.
+// limber — guides a 3-minute movement break at your desk.
 
 #include <QGuiApplication>
 #include <QIcon>
@@ -11,6 +11,7 @@
 #include <QUrl>
 
 #include "backend.h"
+#include "figure.h"
 #include "theme.h"
 #include "translator.h"
 
@@ -34,9 +35,11 @@ int main(int argc, char *argv[]) {
 
     Theme theme;
     Backend backend;
+    Figure::registerType();
 
     QQmlApplicationEngine engine;
     QObject::connect(&translator, &Translator::changed, &engine, &QQmlEngine::retranslate);
+    QObject::connect(&translator, &Translator::changed, &backend, &Backend::changed);
     engine.rootContext()->setContextProperty("translator", &translator);
     engine.rootContext()->setContextProperty("theme", &theme);
     engine.rootContext()->setContextProperty("backend", &backend);

@@ -1,27 +1,27 @@
 # Backlog
 
-Tasks are in the order they should be done. Issue numbers are added once the GitHub repository exists.
+Tasks are in the order they should be done. Each task gets its GitHub issue number when it starts.
 
 ## M1 — Figure test
 
-### T1 · feat/figure-test · Priority: High · Depends on: none
+### T1 · #1 · feat/figure-test · Priority: High · Depends on: none
 
 **What:** Draw the chin tuck and palm-up wrist stretch in code, as an animation and as still pictures.
 
 **Acceptance Criteria:**
-- [ ] Both exercises animate from start to hold and back.
-- [ ] Both can be shown as still start and hold pictures with an arrow.
-- [ ] The figure's colours change with the theme.
-- [ ] The highlighted area is visible in both exercises.
-- [ ] UI: the figure is readable in a light and a dark theme (checked by eye).
-- [ ] UI: the owner approves the look. If not, Limber uses still pictures.
+- [x] Both exercises animate from start to hold and back.
+- [x] Both can be shown as still start and hold pictures with an arrow.
+- [x] The figure's colours change with the theme.
+- [x] The highlighted area is visible in both exercises.
+- [x] UI: the figure is readable in a light and a dark theme (checked by eye).
+- [x] UI: the owner approves the look. If not, Limber uses still pictures.
 
 **Subtasks:**
-- [ ] S1: Figure item that blends a start and a hold pose — depends on: none
-- [ ] S2: Chin tuck, seen from the side — depends on: S1
-- [ ] S3: Palm-up wrist stretch, close up — depends on: S1
-- [ ] S4: Preview window with animation and still modes — depends on: S2, S3
-- [ ] S5: Lint script, and CI with its own dependency list — depends on: none
+- [x] S1: Figure item that blends a start and a hold pose — depends on: none
+- [x] S2: Chin tuck, seen from the side — depends on: S1
+- [x] S3: Palm-up wrist stretch, close up — depends on: S1
+- [x] S4: Preview window with animation and still modes — depends on: S2, S3
+- [x] S5: Lint script, and CI with its own dependency list — depends on: none
 
 ---
 

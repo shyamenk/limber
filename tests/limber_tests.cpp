@@ -2,6 +2,7 @@
 #include <QFile>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QPainter>
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QQmlApplicationEngine>
@@ -14,6 +15,7 @@
 #include <QtTest>
 
 #include "backend.h"
+#include "figure.h"
 #include "theme.h"
 #include "translator.h"
 
@@ -161,18 +163,72 @@ QMap<QString, bool> translatables(const QString &folder, QStringList *problems) 
     return found;
 }
 
+QImage draw(const QString &exercise, qreal progress, const QColor &foreground = Qt::white,
+            const QColor &background = Qt::black, bool guides = false) {
+    Figure figure;
+    figure.setSize({300, 300});
+    figure.setProperty("exercise", exercise);
+    figure.setProperty("progress", progress);
+    figure.setProperty("foreground", foreground);
+    figure.setProperty("background", background);
+    figure.setProperty("accent", QColor(Qt::red));
+    figure.setProperty("guides", guides);
+    QImage image(300, 300, QImage::Format_ARGB32_Premultiplied);
+    image.fill(background);
+    QPainter painter(&image);
+    figure.paint(&painter);
+    return image;
+}
+
+int pixels(const QImage &image, const QColor &color) {
+    int found = 0;
+    for (int y = 0; y < image.height(); ++y)
+        for (int x = 0; x < image.width(); ++x)
+            found += image.pixelColor(x, y) == color;
+    return found;
+}
+
 } // namespace
 
 class LimberTests : public QObject {
     Q_OBJECT
 
-private slots:
-    void initTestCase() { QQuickStyle::setStyle("Material"); }
+    void exercises_data() {
+        QTest::addColumn<QString>("exercise");
+        QTest::newRow("chin tuck") << "chin-tuck";
+        QTest::newRow("palm-up wrist stretch") << "wrist-palm-up";
+    }
 
-    void primaryActionCounts() {
-        Backend backend;
-        backend.primaryAction();
-        QCOMPARE(backend.count(), 1);
+private slots:
+    void initTestCase() { QQuickStyle::setStyle("Material"); Figure::registerType(); }
+
+    void figureMovesBetweenStartAndHold_data() { exercises_data(); }
+    void figureMovesBetweenStartAndHold() {
+        QFETCH(QString, exercise);
+        const QImage start = draw(exercise, 0), middle = draw(exercise, 0.5), hold = draw(exercise, 1);
+        QVERIFY(start != middle);
+        QVERIFY(middle != hold);
+        QVERIFY(start != hold);
+    }
+
+    void figureFollowsTheTheme_data() { exercises_data(); }
+    void figureFollowsTheTheme() {
+        QFETCH(QString, exercise);
+        QVERIFY(draw(exercise, 0) != draw(exercise, 0, Qt::black, Qt::white));
+    }
+
+    void figureHighlightsTheWorkingArea_data() { exercises_data(); }
+    void figureHighlightsTheWorkingArea() {
+        QFETCH(QString, exercise);
+        for (const qreal progress : {0.0, 0.5, 1.0})
+            QVERIFY(pixels(draw(exercise, progress), Qt::red) > 300);
+    }
+
+    void figureShowsAnArrow_data() { exercises_data(); }
+    void figureShowsAnArrow() {
+        QFETCH(QString, exercise);
+        QVERIFY(pixels(draw(exercise, 1, Qt::white, Qt::black, true), Qt::red)
+                > pixels(draw(exercise, 1), Qt::red) + 50);
     }
 
     void themeFallsBack() {
@@ -379,6 +435,7 @@ private slots:
         engine.rootContext()->setContextProperty("translator", &translator);
         engine.rootContext()->setContextProperty("theme", &theme);
         engine.rootContext()->setContextProperty("backend", &backend);
+        engine.setInitialProperties({{"pace", 0.25}});
         engine.load(QUrl("qrc:/Main.qml"));
         QVERIFY(!engine.rootObjects().isEmpty());
         auto *window = qobject_cast<QQuickWindow *>(engine.rootObjects().first());
@@ -387,19 +444,33 @@ private slots:
         window->requestActivate();
         QVERIFY(QTest::qWaitForWindowActive(window));
 
-        auto *count = item(window->contentItem(), "count");
-        QVERIFY(count);
-        QTest::keyClick(window, Qt::Key_Space);
-        QCOMPARE(count->property("text").toString(), QString("1 press"));
-        QTest::keyClick(window, Qt::Key_Space);
-        QCOMPARE(count->property("text").toString(), QString("2 presses"));
-        QCOMPARE(backend.count(), 2);
+        // Both exercises move from start to hold and back.
+        auto *moving = item(window->contentItem(), "moving");
+        QVERIFY(moving);
+        auto progress = [&] { return moving->property("progress").toReal(); };
+        for (const QString &exercise : {QString("chin-tuck"), QString("wrist-palm-up")}) {
+            QCOMPARE(moving->property("exercise").toString(), exercise);
+            QTRY_COMPARE_WITH_TIMEOUT(progress(), 1.0, 9000);
+            QTRY_COMPARE_WITH_TIMEOUT(progress(), 0.0, 9000);
+            QTest::keyClick(window, Qt::Key_Right);
+        }
 
-        // The caption reads on the accent: black on the fallback yellow.
-        auto *button = item(window->contentItem(), "countButton");
-        QVERIFY(button);
-        QCOMPARE(button->property("contentItem").value<QQuickItem *>()->property("color").value<QColor>(),
-                 theme.accentForeground());
+        QTRY_VERIFY_WITH_TIMEOUT(progress() > 0.1 && progress() < 0.9, 9000);
+        QTest::keyClick(window, Qt::Key_Space);
+        const qreal stopped = progress();
+        QTest::qWait(200);
+        QCOMPARE(progress(), stopped);
+        QTest::keyClick(window, Qt::Key_Space);
+        QTRY_VERIFY(progress() != stopped);
+
+        // Still pictures: the start, and the hold with its arrow.
+        QTest::keyClick(window, Qt::Key_A);
+        auto *start = item(window->contentItem(), "start"), *hold = item(window->contentItem(), "hold");
+        QVERIFY(start && hold);
+        QVERIFY(start->isVisible() && hold->isVisible() && !moving->isVisible());
+        QCOMPARE(start->property("progress").toReal(), 0.0);
+        QCOMPARE(hold->property("progress").toReal(), 1.0);
+        QVERIFY(hold->property("guides").toBool());
 
         auto *help = window->findChild<QObject *>("help");
         QTest::keyClick(window, '?');
