@@ -4,7 +4,7 @@ set -euo pipefail
 # The theme, translator and main files follow the shared Omarchy templates, so
 # only Limber's own C++ is held to .clang-format.
 cd "$(dirname "$0")/.."
-clang-format --dry-run --Werror src/{backend,catalog,sessionlog}.{h,cpp} src/{figure,tones}.{h,cpp}
+clang-format --dry-run --Werror src/{backend,catalog,commandline,sessionlog}.{h,cpp} src/{figure,tones}.{h,cpp}
 
 # qmllint doesn't know Qt.application's layoutDirection, which works.
 warnings="$(/usr/lib/qt6/bin/qmllint --unqualified disable -I qmllint src/*.qml 2>&1 | grep -E '^(Warning|Error)' | grep -v 'Member "layoutDirection" not found on type "QQmlApplication"' || true)"

@@ -28,6 +28,9 @@ target_link_libraries(limber PRIVATE limber_core)
 enable_testing()
 add_executable(limber_tests tests/limber_tests.cpp src/resources.qrc)
 target_link_libraries(limber_tests PRIVATE limber_core Qt6::Test)
+# The command line is tested by running the app itself.
+add_dependencies(limber_tests limber)
+target_compile_definitions(limber_tests PRIVATE LIMBER_BINARY="$<TARGET_FILE:limber>")
 add_test(NAME limber_tests COMMAND limber_tests)
 set_tests_properties(limber_tests PROPERTIES ENVIRONMENT QT_QPA_PLATFORM=offscreen)
 

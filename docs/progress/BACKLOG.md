@@ -172,17 +172,17 @@ Tasks are in the order they should be done. Each task gets its GitHub issue numb
 - [x] S1: Safety note — depends on: none
 - [x] S2: Warnings and help — depends on: S1
 
-### T11 · feat/start-command · Priority: Medium · Depends on: T10
+### T11 · #21 · feat/start-command · Priority: Medium · Depends on: T10
 
 **What:** Add `limber start <routine>`.
 
 **Acceptance Criteria:**
-- [ ] It opens Limber and starts that routine.
-- [ ] An unknown name prints the valid names and exits with an error.
-- [ ] The safety note still appears first if it has not been accepted.
+- [x] It opens Limber and starts that routine.
+- [x] An unknown name prints the valid names and exits with an error.
+- [x] The safety note still appears first if it has not been accepted.
 
 **Subtasks:**
-- [ ] S1: Command line — depends on: none
+- [x] S1: Command line — depends on: none
 
 ---
 

@@ -16,3 +16,4 @@
 - A session history kept on this computer, which preselects the routine finished longest ago and shows how many sessions you finished this week.
 - A safety note to accept before the first session.
 - Help with the shortcuts, the safety note and every source, which pauses a running session.
+- `limber start <routine>`, to start a routine from a terminal, a script or a key.

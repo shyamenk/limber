@@ -4,6 +4,7 @@
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QPainter>
+#include <QProcess>
 #include <QLocalServer>
 #include <QLocalSocket>
 #include <QQmlApplicationEngine>
@@ -201,6 +202,46 @@ int pixels(const QImage &image, const QColor &color) {
         for (int x = 0; x < image.width(); ++x)
             found += image.pixelColor(x, y) == color;
     return found;
+}
+
+struct Run {
+    int code;
+    QString out;
+    QString err;
+};
+
+// Runs the app itself with its files in `home`, and without a display unless
+// it is to open a window: then it presses `keys`, takes a picture and quits.
+Run runLimber(const QStringList &arguments, const QString &home, bool window = false, const QString &keys = {}) {
+    QProcessEnvironment environment = QProcessEnvironment::systemEnvironment();
+    for (const char *name : {"DISPLAY", "WAYLAND_DISPLAY", "QT_QPA_PLATFORM"})
+        environment.remove(name);
+    environment.insert("XDG_CONFIG_HOME", home + "/config");
+    environment.insert("XDG_DATA_HOME", home + "/data");
+    if (window) {
+        environment.insert("QT_QPA_PLATFORM", "offscreen");
+        environment.insert("OMARCHY_LOOK_SCREENSHOT", home + "/window.png");
+        environment.insert("OMARCHY_LOOK_KEYS", keys);
+        environment.insert("OMARCHY_LOOK_DELAY_MS", "300");
+    }
+    QProcess process;
+    process.setProcessEnvironment(environment);
+    process.start(LIMBER_BINARY, arguments);
+    if (!process.waitForFinished(20000) || process.exitStatus() != QProcess::NormalExit)
+        return {-1, {}, process.errorString()};
+    return {process.exitCode(), QString::fromUtf8(process.readAllStandardOutput()),
+            QString::fromUtf8(process.readAllStandardError())};
+}
+
+// The routines of the sessions a run recorded: one still going when the app
+// quits is recorded too, so this tells what it started.
+QStringList startedRoutines(const QString &home) {
+    QFile file(home + "/data/limber/sessions.json");
+    QStringList routines;
+    if (file.open(QIODevice::ReadOnly))
+        for (const QJsonValue &entry : QJsonDocument::fromJson(file.readAll()).array())
+            routines << entry["routine"].toString();
+    return routines;
 }
 
 } // namespace
@@ -574,6 +615,69 @@ private slots:
         backend.start();
         QVERIFY(backend.active());
         QVERIFY(Backend(false, settings, log).safetyAccepted());
+    }
+
+    void startCommandStartsTheRoutine_data() {
+        QTest::addColumn<QString>("routine");
+        for (const Routine &routine : Catalog::routines())
+            QTest::newRow(qPrintable(routine.id)) << routine.id;
+    }
+    void startCommandStartsTheRoutine() {
+        QFETCH(QString, routine);
+        QTemporaryDir home;
+        QVERIFY(QDir().mkpath(home.filePath("config/limber")));
+        QVERIFY(write(home.filePath("config/limber/settings.ini"), "[General]\nsafetyAccepted=true\n"));
+        const Run run = runLimber({"start", routine}, home.path(), true);
+        QVERIFY2(run.code == 0, qPrintable(run.err));
+        QVERIFY(QFile::exists(home.filePath("window.png")));
+        QCOMPARE(startedRoutines(home.path()), QStringList{routine});
+    }
+
+    void startCommandWaitsForTheSafetyNote() {
+        QTemporaryDir home;
+        QCOMPARE(runLimber({"start", "back"}, home.path(), true).code, 0);
+        QCOMPARE(startedRoutines(home.path()), QStringList());
+        QCOMPARE(runLimber({"start", "back"}, home.path(), true, "Space").code, 0);
+        QCOMPARE(startedRoutines(home.path()), QStringList{"back"});
+    }
+
+    void acceptingTheSafetyNoteAloneStartsNothing() {
+        QTemporaryDir home;
+        QCOMPARE(runLimber({}, home.path(), true, "Space").code, 0);
+        QCOMPARE(startedRoutines(home.path()), QStringList());
+    }
+
+    void wrongCommandsFailWithoutAWindow_data() {
+        QTest::addColumn<QStringList>("arguments");
+        QTest::addColumn<QString>("message");
+        QTest::addColumn<bool>("namesRoutines");
+        QTest::newRow("unknown routine") << QStringList{"start", "knees"} << "Unknown routine: knees" << true;
+        QTest::newRow("no routine") << QStringList{"start"} << "Say which routine to start." << true;
+        QTest::newRow("unknown command") << QStringList{"stretch"} << "Unknown argument: stretch" << false;
+        QTest::newRow("too much") << QStringList{"start", "neck", "back"} << "Unknown argument: back" << false;
+    }
+    void wrongCommandsFailWithoutAWindow() {
+        QFETCH(QStringList, arguments);
+        QFETCH(QString, message);
+        QFETCH(bool, namesRoutines);
+        QTemporaryDir home;
+        const Run run = runLimber(arguments, home.path());
+        QCOMPARE(run.code, 1);
+        QVERIFY(run.out.isEmpty());
+        QVERIFY2(run.err.contains(message), qPrintable(run.err));
+        for (const Routine &routine : Catalog::routines())
+            QCOMPARE(run.err.contains("  " + routine.id + " "), namesRoutines);
+    }
+
+    void helpAndVersionNeedNoDisplay() {
+        QTemporaryDir home;
+        const Run help = runLimber({"--help"}, home.path());
+        QCOMPARE(help.code, 0);
+        for (const Routine &routine : Catalog::routines())
+            QVERIFY2(help.out.contains("  " + routine.id + " "), qPrintable(help.out));
+        const Run version = runLimber({"--version"}, home.path());
+        QCOMPARE(version.code, 0);
+        QVERIFY2(version.out.startsWith("limber 0."), qPrintable(version.out));
     }
 
     void sourcesCoverEveryExercise() {

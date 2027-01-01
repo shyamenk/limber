@@ -127,6 +127,21 @@ void Backend::acceptSafety() {
     m_safetyAccepted = true;
     QSettings(m_settings, QSettings::IniFormat).setValue("safetyAccepted", true);
     emit changed();
+    if (m_startOnceAccepted) {
+        m_startOnceAccepted = false;
+        start();
+    }
+}
+
+void Backend::startRoutine(const QString &id) {
+    for (int i = 0; i < m_routines.size(); ++i) {
+        if (m_routines[i].id == id) {
+            select(i);
+            m_startOnceAccepted = !m_safetyAccepted;
+            start();
+            return;
+        }
+    }
 }
 
 void Backend::start() {
