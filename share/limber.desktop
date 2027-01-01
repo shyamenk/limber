@@ -1,8 +1,8 @@
 [Desktop Entry]
 Type=Application
 Name=Limber
-Comment=One line on what it does
-Exec=limber %f
+Comment=Take a guided movement break at your desk
+Exec=limber
 Icon=limber
 Terminal=false
 Categories=Utility;

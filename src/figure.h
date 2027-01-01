@@ -1,0 +1,38 @@
+#pragma once
+
+#include <QColor>
+#include <QQuickPaintedItem>
+
+// Draws one exercise, blended between its start pose (progress 0) and its
+// hold pose (progress 1).
+class Figure : public QQuickPaintedItem {
+    Q_OBJECT
+    Q_PROPERTY(QString exercise MEMBER m_exercise NOTIFY changed)
+    Q_PROPERTY(qreal progress MEMBER m_progress NOTIFY changed)
+    Q_PROPERTY(bool guides MEMBER m_guides NOTIFY changed)
+    Q_PROPERTY(QColor foreground MEMBER m_foreground NOTIFY changed)
+    Q_PROPERTY(QColor background MEMBER m_background NOTIFY changed)
+    Q_PROPERTY(QColor accent MEMBER m_accent NOTIFY changed)
+
+public:
+    explicit Figure(QQuickItem *parent = nullptr);
+
+    static void registerType();
+    void paint(QPainter *painter) override;
+
+signals:
+    void changed();
+
+private:
+    QColor mix(qreal foreground) const;
+    void paintChinTuck(QPainter &p) const;
+    void paintWristPalmUp(QPainter &p) const;
+
+    QString m_exercise;
+    qreal m_progress = 0;
+    // The start outline and the arrow that show which way to move.
+    bool m_guides = true;
+    QColor m_foreground = Qt::white;
+    QColor m_background = Qt::black;
+    QColor m_accent = Qt::yellow;
+};

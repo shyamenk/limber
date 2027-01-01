@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Controls.Material
 import QtQuick.Layouts
+import Limber
 
 ApplicationWindow {
     id: win
@@ -18,11 +19,29 @@ ApplicationWindow {
     Material.background: theme.background
     Material.foreground: theme.foreground
 
+    // Stretches the animation; the tests shorten it.
+    property real pace: 1
     readonly property bool rightToLeft: Qt.application.layoutDirection === Qt.RightToLeft
 
     Shortcut { sequence: "?"; onActivated: help.opened ? help.close() : help.open() }
     Shortcut { sequence: "Q"; onActivated: Qt.quit() }
-    Shortcut { sequence: "Space"; onActivated: backend.primaryAction() }
+    Shortcut { sequence: "Space"; enabled: backend.animated; onActivated: backend.togglePaused() }
+    Shortcut { sequence: "A"; onActivated: backend.toggleAnimated() }
+    Shortcut { sequence: "Left"; onActivated: backend.showOther() }
+    Shortcut { sequence: "Right"; onActivated: backend.showOther() }
+
+    component Pose: Figure {
+        exercise: backend.exercise
+        foreground: theme.foreground
+        background: theme.background
+        accent: theme.accent
+    }
+
+    component Caption: Label {
+        Layout.fillWidth: true
+        horizontalAlignment: Text.AlignHCenter
+        wrapMode: Text.Wrap
+    }
 
     // Right-to-left languages mirror the window; the Translator sets the
     // application's layout direction.
@@ -31,39 +50,64 @@ ApplicationWindow {
         LayoutMirroring.enabled: win.rightToLeft
         LayoutMirroring.childrenInherit: true
 
-        // The app's one job goes here.
         ColumnLayout {
-            anchors.centerIn: parent
-            spacing: 24
+            anchors.fill: parent
+            anchors.margins: 32
+            spacing: 8
 
-            Label {
-                objectName: "count"
-                Layout.alignment: Qt.AlignHCenter
-                text: qsTr("%Ln presses", "", backend.count)
-                font.pixelSize: 32
-            }
+            Caption { text: backend.name; font.pixelSize: 28 }
 
-            Button {
-                id: countButton
-                objectName: "countButton"
-                Layout.alignment: Qt.AlignHCenter
-                text: qsTr("Count")
-                highlighted: true
-                // Material.roundedScale isn't inherited, and takes a binding,
-                // not a literal number.
-                Material.roundedScale: theme.radius
-                focusPolicy: Qt.NoFocus
-                onClicked: backend.primaryAction()
-                // A highlighted button colors its caption by Material's own
-                // rule, not Material.foreground, so it can't read on every accent.
-                contentItem: Label {
-                    text: countButton.text
-                    font: countButton.font
-                    color: theme.accentForeground
-                    horizontalAlignment: Text.AlignHCenter
-                    verticalAlignment: Text.AlignVCenter
+            Item {
+                Layout.fillWidth: true
+                Layout.fillHeight: true
+
+                Pose {
+                    objectName: "moving"
+                    anchors.fill: parent
+                    visible: backend.animated
+
+                    SequentialAnimation on progress {
+                        running: backend.animated
+                        paused: running && backend.paused
+                        loops: Animation.Infinite
+                        PauseAnimation { duration: 1000 * win.pace }
+                        NumberAnimation { from: 0; to: 1; duration: 1800 * win.pace; easing.type: Easing.InOutSine }
+                        PauseAnimation { duration: 2500 * win.pace }
+                        NumberAnimation { from: 1; to: 0; duration: 1800 * win.pace; easing.type: Easing.InOutSine }
+                    }
+                }
+
+                RowLayout {
+                    anchors.fill: parent
+                    visible: !backend.animated
+                    spacing: 24
+
+                    ColumnLayout {
+                        Layout.preferredWidth: 1
+                        Pose {
+                            objectName: "start"
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            guides: false
+                        }
+                        Caption { text: qsTr("Start") }
+                    }
+                    ColumnLayout {
+                        Layout.preferredWidth: 1
+                        Pose {
+                            objectName: "hold"
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            progress: 1
+                        }
+                        Caption { text: qsTr("Hold") }
+                    }
                 }
             }
+
+            Caption { text: backend.cue; font.pixelSize: 18 }
+            Caption { text: backend.mistake }
+            Caption { text: backend.feel }
         }
     }
 
@@ -89,7 +133,9 @@ ApplicationWindow {
 
             Repeater {
                 model: [
-                    { keys: "Space", action: qsTr("Count one more") },
+                    { keys: "Space", action: qsTr("Pause or resume") },
+                    { keys: "← →", action: qsTr("Show the other exercise") },
+                    { keys: "A", action: qsTr("Switch between animation and still pictures") },
                     { keys: "?", action: qsTr("Show or hide the shortcuts") },
                     { keys: "Q", action: qsTr("Quit") }
                 ]
