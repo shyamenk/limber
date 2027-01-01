@@ -29,6 +29,7 @@ ApplicationWindow {
     Shortcut { sequence: "1"; onActivated: backend.select(0) }
     Shortcut { sequence: "2"; onActivated: backend.select(1) }
     Shortcut { sequence: "3"; onActivated: backend.select(2) }
+    Shortcut { sequence: "4"; onActivated: backend.select(3) }
     Shortcut { sequence: "Left"; enabled: backend.active; onActivated: backend.previous() }
     Shortcut { sequence: "Right"; enabled: backend.active; onActivated: backend.next() }
     Shortcut { sequence: "Escape"; enabled: backend.active; onActivated: backend.stop() }
@@ -234,7 +235,7 @@ ApplicationWindow {
             Repeater {
                 model: [
                     { keys: "Space", action: qsTr("Start, pause or resume") },
-                    { keys: "1 2 3", action: qsTr("Choose a routine") },
+                    { keys: "1 2 3 4", action: qsTr("Choose a routine") },
                     { keys: "← →", action: qsTr("Previous or next exercise") },
                     { keys: "Esc", action: qsTr("End the session") },
                     { keys: "M", action: qsTr("Mute or unmute the tones") },

@@ -97,7 +97,7 @@ Tasks are in the order they should be done. Each task gets its GitHub issue numb
 
 ---
 
-## M3 — Wrists and Back
+## M3 — Wrists, Back and Desk reset
 
 ### T7 · #11 · feat/wrists-routine · Priority: High · Depends on: T5
 
@@ -124,6 +124,21 @@ Tasks are in the order they should be done. Each task gets its GitHub issue numb
 
 **Subtasks:**
 - [x] S1: Twist, side bend and seated march figures — depends on: none
+- [x] S2: Routine data — depends on: S1
+
+### T14 · #15 · feat/desk-routine · Priority: High · Depends on: T8
+
+**What:** Add the Desk reset routine for people who work at a computer.
+
+**Acceptance Criteria:**
+- [x] All five exercises have both poses, a cue, a common mistake and a source, and the PRD lists a second source for each.
+- [x] Both sides of the neck turn, arm across chest and ankle points are drawn.
+- [x] Ankle points carries the chair warning.
+- [x] The routine lasts between 2:30 and 3:30.
+- [x] 4 selects it.
+
+**Subtasks:**
+- [x] S1: Five figures — depends on: none
 - [x] S2: Routine data — depends on: S1
 
 ---
@@ -173,7 +188,7 @@ Tasks are in the order they should be done. Each task gets its GitHub issue numb
 
 ## M5 — Release
 
-### T12 · chore/release-checks · Priority: High · Depends on: T7, T8, T9, T10, T11
+### T12 · chore/release-checks · Priority: High · Depends on: T7, T8, T9, T10, T11, T14
 
 **What:** Finish the README and the last checks, then start two weeks of use.
 

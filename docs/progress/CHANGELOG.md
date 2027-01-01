@@ -12,3 +12,4 @@
 - Soft hold and release tones, with a mute that is remembered.
 - The Wrists routine: palm-up, back-of-forearm and palms-together stretches.
 - The Back routine: upper-body twist, side bend and seated march, with a chair warning before each.
+- The Desk reset routine: neck turn, arm across chest, overhead reach, finger spread and ankle points.
