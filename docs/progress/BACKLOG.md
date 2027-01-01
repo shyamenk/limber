@@ -1,0 +1,198 @@
+# Backlog
+
+Tasks are in the order they should be done. Issue numbers are added once the GitHub repository exists.
+
+## M1 — Figure test
+
+### T1 · feat/figure-test · Priority: High · Depends on: none
+
+**What:** Draw the chin tuck and palm-up wrist stretch in code, as an animation and as still pictures.
+
+**Acceptance Criteria:**
+- [ ] Both exercises animate from start to hold and back.
+- [ ] Both can be shown as still start and hold pictures with an arrow.
+- [ ] The figure's colours change with the theme.
+- [ ] The highlighted area is visible in both exercises.
+- [ ] UI: the figure is readable in a light and a dark theme (checked by eye).
+- [ ] UI: the owner approves the look. If not, Limber uses still pictures.
+
+**Subtasks:**
+- [ ] S1: Figure item that blends a start and a hold pose — depends on: none
+- [ ] S2: Chin tuck, seen from the side — depends on: S1
+- [ ] S3: Palm-up wrist stretch, close up — depends on: S1
+- [ ] S4: Preview window with animation and still modes — depends on: S2, S3
+- [ ] S5: Lint script, and CI with its own dependency list — depends on: none
+
+---
+
+## M2 — Session flow, with Neck and shoulders
+
+### T2 · feat/exercise-catalog · Priority: High · Depends on: T1
+
+**What:** Describe exercises and routines as data, with the full Neck and shoulders routine.
+
+**Acceptance Criteria:**
+- [ ] Every exercise has a name, type, timing, cue, common mistake, highlighted area and source.
+- [ ] Neck and shoulders lasts between 2:30 and 3:30, gaps included.
+
+**Subtasks:**
+- [ ] S1: Exercise and routine data — depends on: none
+- [ ] S2: Read each source in full and settle final timings — depends on: S1
+
+### T3 · feat/neck-figures · Priority: High · Depends on: T1
+
+**What:** Draw the side neck stretch, shoulder rolls and shoulder-blade squeeze.
+
+**Acceptance Criteria:**
+- [ ] Each exercise animates from start to hold and back, and has still pictures.
+- [ ] Exercises with two sides are drawn for both sides.
+- [ ] UI: each is readable in a light and a dark theme (checked by eye).
+
+**Subtasks:**
+- [ ] S1: Front view of the seated figure — depends on: none
+- [ ] S2: The three exercises — depends on: S1
+
+### T4 · feat/session-engine · Priority: High · Depends on: T2
+
+**What:** Turn a routine into timed steps, using a clock that tests can control.
+
+**Acceptance Criteria:**
+- [ ] A routine runs to the end without input.
+- [ ] A 5-second gap comes before each exercise.
+- [ ] Pausing and resuming loses no time.
+- [ ] Previous and next move between exercises.
+- [ ] Exercises with two sides count each side separately.
+- [ ] Repeated exercises report the current repetition.
+
+**Subtasks:**
+- [ ] S1: Build the steps from a routine — depends on: none
+- [ ] S2: Run, pause, skip and go back — depends on: S1
+
+### T5 · feat/session-window · Priority: High · Depends on: T3, T4
+
+**What:** Build the home and session screens.
+
+**Acceptance Criteria:**
+- [ ] Home lists three routines with their length; those not built are shown as unavailable.
+- [ ] Space starts the selected routine, then pauses and resumes it.
+- [ ] The gap shows the next pose and its cue.
+- [ ] Left and Right change exercise, and Escape returns home.
+
+**Subtasks:**
+- [ ] S1: Home screen — depends on: none
+- [ ] S2: Session screen — depends on: S1
+
+### T6 · feat/tones · Priority: Medium · Depends on: T5
+
+**What:** Play soft hold and release tones, with a remembered mute.
+
+**Acceptance Criteria:**
+- [ ] Hold and release play different tones.
+- [ ] M mutes and unmutes.
+- [ ] The mute choice survives a restart.
+
+**Subtasks:**
+- [ ] S1: Make the two tones — depends on: none
+- [ ] S2: Play them without slowing the window's opening — depends on: S1
+
+---
+
+## M3 — Wrists and Back
+
+### T7 · feat/wrists-routine · Priority: High · Depends on: T5
+
+**What:** Add the Wrists routine.
+
+**Acceptance Criteria:**
+- [ ] All three exercises have both poses, a cue, a common mistake and a source.
+- [ ] The routine lasts between 2:30 and 3:30.
+- [ ] 2 selects it.
+
+**Subtasks:**
+- [ ] S1: Palm-down and palms-together figures — depends on: none
+- [ ] S2: Routine data — depends on: S1
+
+### T8 · feat/back-routine · Priority: High · Depends on: T5
+
+**What:** Add the seated Back routine.
+
+**Acceptance Criteria:**
+- [ ] All three exercises have both poses, a cue, a common mistake and a source.
+- [ ] All three carry the chair warning.
+- [ ] The routine lasts between 2:30 and 3:30.
+- [ ] 3 selects it.
+
+**Subtasks:**
+- [ ] S1: Twist, side bend and seated march figures — depends on: none
+- [ ] S2: Routine data — depends on: S1
+
+---
+
+## M4 — Log, command and safety
+
+### T9 · feat/session-log · Priority: High · Depends on: T5
+
+**What:** Record sessions, preselect a routine and show the weekly line.
+
+**Acceptance Criteria:**
+- [ ] A session that reaches the end is recorded as finished; one ended early as unfinished.
+- [ ] The least recently finished routine is preselected.
+- [ ] The weekly line counts finished sessions and is hidden at zero.
+- [ ] A damaged log is reported and kept, and Limber still opens.
+
+**Subtasks:**
+- [ ] S1: Read and write the log atomically — depends on: none
+- [ ] S2: Preselection and weekly line — depends on: S1
+
+### T10 · feat/safety-and-help · Priority: High · Depends on: T5
+
+**What:** Add the safety note, exercise warnings and help overlay.
+
+**Acceptance Criteria:**
+- [ ] The safety note appears before the first session and not again once accepted.
+- [ ] An exercise's warning appears during its gap.
+- [ ] `?` shows the shortcuts, safety note and every source.
+
+**Subtasks:**
+- [ ] S1: Safety note — depends on: none
+- [ ] S2: Warnings and help — depends on: S1
+
+### T11 · feat/start-command · Priority: Medium · Depends on: T10
+
+**What:** Add `limber start <routine>`.
+
+**Acceptance Criteria:**
+- [ ] It opens Limber and starts that routine.
+- [ ] An unknown name prints the valid names and exits with an error.
+- [ ] The safety note still appears first if it has not been accepted.
+
+**Subtasks:**
+- [ ] S1: Command line — depends on: none
+
+---
+
+## M5 — Release
+
+### T12 · chore/release-checks · Priority: High · Depends on: T7, T8, T9, T10, T11
+
+**What:** Finish the README and the last checks, then start two weeks of use.
+
+**Acceptance Criteria:**
+- [ ] Every exercise's source matches its movement.
+- [ ] The README has a screenshot, the shortcuts, the safety note and the sources.
+- [ ] UI: long words and right-to-left layout look right (checked by eye).
+- [ ] The owner has used Limber for two weeks without a problem that stops a session.
+
+**Subtasks:**
+- [ ] S1: README and icon — depends on: none
+- [ ] S2: Layout checks — depends on: S1
+
+### T13 · chore/package · Priority: Medium · Depends on: T12
+
+**What:** Tag a release and submit the omarchy-pkgs recipe.
+
+**Acceptance Criteria:**
+- [ ] The package builds from the release and installs Limber in the launcher.
+
+**Subtasks:**
+- [ ] S1: Release and recipe — depends on: none
