@@ -1,28 +1,102 @@
 #include "backend.h"
 
-QString Backend::exercise() const {
-    return m_wrist ? "wrist-palm-up" : "chin-tuck";
+#include <QEasingCurve>
+#include <QtMath>
+
+Backend::Backend(bool clock, QObject *parent) : QObject(parent), m_clock(clock) {
+    m_timer.setInterval(16);
+    m_timer.setTimerType(Qt::PreciseTimer);
+    connect(&m_timer, &QTimer::timeout, this, [this] { advance(m_sinceTick.restart() / 1000.0); });
 }
 
-QString Backend::name() const {
-    return m_wrist ? tr("Palm-up wrist stretch") : tr("Chin tuck");
+QVariantList Backend::routines() const {
+    QVariantList list;
+    for (const Routine &routine : m_routines)
+        list << QVariantMap{{"name", routine.name},
+                            {"minutes", qRound(routine.seconds() / 60)},
+                            {"available", !routine.exercises.isEmpty()}};
+    return list;
 }
 
-QString Backend::cue() const {
-    return m_wrist ? tr("Arm forward, palm up. Ease your fingers down with your other hand.")
-                   : tr("Glide your head straight back, as if making a double chin.");
+QString Backend::phase() const {
+    static const QStringList names{"ready", "move", "hold", "release"};
+    return active() ? names[step().phase] : QString();
 }
 
-QString Backend::mistake() const {
-    return m_wrist ? tr("Don't force your fingers. Stop at a mild stretch.") : tr("Don't lift or drop your chin.");
+QVariantMap Backend::exercise() const {
+    if (!active())
+        return {};
+    const QList<Exercise> &all = m_routines[m_selected].exercises;
+    const Exercise &exercise = all[step().exercise];
+    return {{"id", exercise.id},
+            {"name", exercise.name},
+            {"cue", exercise.cue},
+            {"mistake", exercise.mistake},
+            {"feel", exercise.feel},
+            {"sides", exercise.sides},
+            {"repetitions", exercise.repetitions},
+            {"circular", exercise.circular()},
+            {"count", all.size()}};
 }
 
-QString Backend::feel() const {
-    return m_wrist ? tr("Feel it along the inside of your forearm.") : tr("Feel it at the back of your neck.");
+int Backend::secondsLeft() const {
+    return active() ? qCeil(step().seconds - m_elapsed) : 0;
 }
 
-void Backend::showOther() {
-    m_wrist = !m_wrist;
+qreal Backend::progress() const {
+    if (!active() || step().phase == Ready)
+        return 0;
+    if (step().phase == Hold)
+        return 1;
+    const qreal done = qBound(0.0, m_elapsed / step().seconds, 1.0);
+    if (m_routines[m_selected].exercises[step().exercise].circular())
+        return (done + (step().phase == Release ? 1 : 0)) / 2;
+    const qreal eased = QEasingCurve(QEasingCurve::InOutSine).valueForProgress(done);
+    return step().phase == Move ? eased : 1 - eased;
+}
+
+void Backend::select(int routine) {
+    if (active() || routine < 0 || routine >= m_routines.size() || m_routines[routine].exercises.isEmpty())
+        return;
+    m_selected = routine;
+    emit changed();
+}
+
+void Backend::start() {
+    if (active())
+        return;
+    const QList<Exercise> &exercises = m_routines[m_selected].exercises;
+    for (int i = 0; i < exercises.size(); ++i) {
+        const Exercise &exercise = exercises[i];
+        m_steps << Step{i, Ready, Routine::gap};
+        for (int side = 1; side <= exercise.sides; ++side) {
+            for (int repetition = 1; repetition <= exercise.repetitions; ++repetition) {
+                m_steps << Step{i, Move, exercise.move, side, repetition};
+                if (exercise.hold > 0)
+                    m_steps << Step{i, Hold, exercise.hold, side, repetition};
+                m_steps << Step{i, Release, exercise.move, side, repetition};
+            }
+        }
+    }
+    m_step = 0;
+    m_elapsed = 0;
+    m_finished = false;
+    m_paused = false;
+    updateClock();
+    emit exerciseChanged();
+    emit changed();
+}
+
+void Backend::stop() {
+    if (active())
+        end(false);
+}
+
+void Backend::togglePaused() {
+    if (!active())
+        return;
+    m_paused = !m_paused;
+    updateClock();
     emit changed();
 }
 
@@ -31,7 +105,69 @@ void Backend::toggleAnimated() {
     emit changed();
 }
 
-void Backend::togglePaused() {
-    m_paused = !m_paused;
+void Backend::next() {
+    if (active())
+        goToExercise(step().exercise + 1);
+}
+
+void Backend::previous() {
+    if (active())
+        goToExercise(qMax(0, step().exercise - 1));
+}
+
+void Backend::advance(double seconds) {
+    if (!active() || m_paused)
+        return;
+    const int exercise = step().exercise;
+    m_elapsed += seconds;
+    while (m_elapsed >= step().seconds) {
+        // What is left over counts towards the next step, so no time is lost.
+        m_elapsed -= step().seconds;
+        if (++m_step == m_steps.size()) {
+            end(true);
+            return;
+        }
+    }
+    if (step().exercise != exercise)
+        emit exerciseChanged();
     emit changed();
+}
+
+void Backend::retranslate() {
+    m_routines = Catalog::routines();
+    emit textsChanged();
+    emit exerciseChanged();
+}
+
+void Backend::goToExercise(int exercise) {
+    for (int i = 0; i < m_steps.size(); ++i) {
+        if (m_steps[i].exercise == exercise) {
+            m_step = i;
+            m_elapsed = 0;
+            emit exerciseChanged();
+            emit changed();
+            return;
+        }
+    }
+    end(true);
+}
+
+void Backend::end(bool finished) {
+    m_steps.clear();
+    m_step = 0;
+    m_elapsed = 0;
+    m_paused = false;
+    m_finished = finished;
+    updateClock();
+    emit exerciseChanged();
+    emit changed();
+}
+
+void Backend::updateClock() {
+    if (m_clock && active() && !m_paused) {
+        m_sinceTick.start();
+        m_timer.start();
+    } else {
+        m_timer.stop();
+    }
 }

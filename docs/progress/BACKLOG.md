@@ -27,60 +27,60 @@ Tasks are in the order they should be done. Each task gets its GitHub issue numb
 
 ## M2 — Session flow, with Neck and shoulders
 
-### T2 · feat/exercise-catalog · Priority: High · Depends on: T1
+### T2 · feat/neck-routine · Priority: High · Depends on: T1
 
 **What:** Describe exercises and routines as data, with the full Neck and shoulders routine.
 
 **Acceptance Criteria:**
-- [ ] Every exercise has a name, type, timing, cue, common mistake, highlighted area and source.
-- [ ] Neck and shoulders lasts between 2:30 and 3:30, gaps included.
+- [x] Every exercise has a name, type, timing, cue, common mistake, highlighted area and source.
+- [x] Neck and shoulders lasts between 2:30 and 3:30, gaps included.
 
 **Subtasks:**
-- [ ] S1: Exercise and routine data — depends on: none
-- [ ] S2: Read each source in full and settle final timings — depends on: S1
+- [x] S1: Exercise and routine data — depends on: none
+- [x] S2: Read each source in full and settle final timings — depends on: S1
 
-### T3 · feat/neck-figures · Priority: High · Depends on: T1
+### T3 · feat/neck-routine · Priority: High · Depends on: T1
 
 **What:** Draw the side neck stretch, shoulder rolls and shoulder-blade squeeze.
 
 **Acceptance Criteria:**
-- [ ] Each exercise animates from start to hold and back, and has still pictures.
-- [ ] Exercises with two sides are drawn for both sides.
-- [ ] UI: each is readable in a light and a dark theme (checked by eye).
+- [x] Each exercise animates from start to hold and back, and has still pictures.
+- [x] Exercises with two sides are drawn for both sides.
+- [x] UI: each is readable in a light and a dark theme (checked by eye).
 
 **Subtasks:**
-- [ ] S1: Front view of the seated figure — depends on: none
-- [ ] S2: The three exercises — depends on: S1
+- [x] S1: Front view of the seated figure — depends on: none
+- [x] S2: The three exercises — depends on: S1
 
-### T4 · feat/session-engine · Priority: High · Depends on: T2
+### T4 · feat/session · Priority: High · Depends on: T2
 
 **What:** Turn a routine into timed steps, using a clock that tests can control.
 
 **Acceptance Criteria:**
-- [ ] A routine runs to the end without input.
-- [ ] A 5-second gap comes before each exercise.
-- [ ] Pausing and resuming loses no time.
-- [ ] Previous and next move between exercises.
-- [ ] Exercises with two sides count each side separately.
-- [ ] Repeated exercises report the current repetition.
+- [x] A routine runs to the end without input.
+- [x] A 5-second gap comes before each exercise.
+- [x] Pausing and resuming loses no time.
+- [x] Previous and next move between exercises.
+- [x] Exercises with two sides count each side separately.
+- [x] Repeated exercises report the current repetition.
 
 **Subtasks:**
-- [ ] S1: Build the steps from a routine — depends on: none
-- [ ] S2: Run, pause, skip and go back — depends on: S1
+- [x] S1: Build the steps from a routine — depends on: none
+- [x] S2: Run, pause, skip and go back — depends on: S1
 
-### T5 · feat/session-window · Priority: High · Depends on: T3, T4
+### T5 · feat/session · Priority: High · Depends on: T3, T4
 
 **What:** Build the home and session screens.
 
 **Acceptance Criteria:**
-- [ ] Home lists three routines with their length; those not built are shown as unavailable.
-- [ ] Space starts the selected routine, then pauses and resumes it.
-- [ ] The gap shows the next pose and its cue.
-- [ ] Left and Right change exercise, and Escape returns home.
+- [x] Home lists three routines with their length; those not built are shown as unavailable.
+- [x] Space starts the selected routine, then pauses and resumes it.
+- [x] The gap shows the next pose and its cue.
+- [x] Left and Right change exercise, and Escape returns home.
 
 **Subtasks:**
-- [ ] S1: Home screen — depends on: none
-- [ ] S2: Session screen — depends on: S1
+- [x] S1: Home screen — depends on: none
+- [x] S2: Session screen — depends on: S1
 
 ### T6 · feat/tones · Priority: Medium · Depends on: T5
 

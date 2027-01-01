@@ -21,12 +21,15 @@ struct Exercise {
     QString source;
     QString link;
 
+    // Goes around without stopping, rather than into a hold and back.
+    bool circular() const { return hold == 0; }
     double seconds() const { return sides * repetitions * (2 * move + hold); }
 };
 
 struct Routine {
     QString id;
     QString name;
+    // Empty until the routine is built.
     QList<Exercise> exercises;
 
     // The gap before every exercise.

@@ -3,7 +3,7 @@
 ## M1 — Figure test | Status: [x] Done
 Draw and animate the chin tuck and palm-up wrist stretch, and get the owner's approval of the look. Depends on: none
 
-## M2 — Session flow, with Neck and shoulders | Status: [ ] Not Started
+## M2 — Session flow, with Neck and shoulders | Status: [~] In Progress
 The home screen, timed session, tones and first full routine. Depends on: M1
 
 ## M3 — Wrists and Back | Status: [ ] Not Started

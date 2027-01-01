@@ -7,3 +7,5 @@
 - Product requirements, milestones and backlog.
 - Preview of the chin tuck and palm-up wrist stretch, animated or as still pictures.
 - `bin/lint`, and CI with its own dependency list.
+- The Neck and shoulders routine: shoulder rolls, side neck stretch, chin tuck and shoulder-blade squeeze.
+- Guided sessions that advance by themselves, with pause, skip, sides and repetitions.
