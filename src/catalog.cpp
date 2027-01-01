@@ -99,7 +99,59 @@ QList<Routine> Catalog::routines() {
                                  tr("Feel it under your forearms."),
                                  kaiser,
                                  kaiserLink};
+    const QString nhs = "NHS, Sitting exercises";
+    const QString nhsLink = "https://www.nhs.uk/live-well/exercise/sitting-exercises/";
+    const QString bhf = "British Heart Foundation, Chair-based exercises";
+    const QString bhfLink =
+        "https://www.bhf.org.uk/informationsupport/heart-matters-magazine/activity/chair-based-exercises";
+    const QString chair =
+        tr("Sit on a stable chair with both feet flat on the floor. If it has wheels, lock them or use another chair.");
+
+    // The side bend's and march's sources give no hold, so theirs is only a
+    // moment to change direction.
+    const Exercise twist{"twist",
+                         Exercise::Hold,
+                         2,
+                         5,
+                         5,
+                         2,
+                         tr("Upper-body twist"),
+                         tr("Cross your arms, hands to your shoulders. Turn your upper body."),
+                         tr("Don't let your hips turn."),
+                         tr("Feel it around your ribs and upper back."),
+                         nhs,
+                         nhsLink,
+                         true,
+                         chair};
+    const Exercise sideBend{"side-bend",
+                            Exercise::Repeat,
+                            2,
+                            1,
+                            6,
+                            2,
+                            tr("Side bend"),
+                            tr("Arms by your sides. Lean slowly to one side, then come back up."),
+                            tr("Don't lean forwards or backwards, or lift your hips."),
+                            tr("Feel it along the other side of your waist."),
+                            bhf,
+                            bhfLink,
+                            true,
+                            chair};
+    const Exercise march{"seated-march",
+                         Exercise::Repeat,
+                         1.5,
+                         1,
+                         5,
+                         2,
+                         tr("Seated march"),
+                         tr("Sit away from the backrest and hold the seat. Lift one bent leg."),
+                         tr("Don't lean back or drop your foot."),
+                         tr("Feel it in your hips and thighs."),
+                         nhs,
+                         nhsLink,
+                         true,
+                         chair};
     return {{"neck", tr("Neck and shoulders"), {shoulderRolls, sideNeck, chinTuck, bladeSqueeze}},
             {"wrists", tr("Wrists"), {palmUp, palmDown, palmsTogether}},
-            {"back", tr("Back"), {}}};
+            {"back", tr("Back"), {twist, sideBend, march}}};
 }

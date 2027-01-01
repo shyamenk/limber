@@ -185,7 +185,8 @@ The quality gate for this project is a build with no compiler warnings, `qmllint
 1. **Chairs:** the NHS page says to use a stable chair without wheels or arms, but most office chairs have both. The safety note therefore includes the chair advice above, and the three Back exercises carry it as their warning.
 2. **Wrists has no strengthening move.** No source was found for a seated one without equipment, so this routine is an exception to the agreed mix.
 3. **Wrists stretches both sides of the forearm.** The palm-down stretch, fingers up, worked the same side as the palm-up one, so the owner replaced it with the back-of-forearm stretch from the same source.
-4. **Test seams:** the two above are used as proposed, unless the owner objects.
+4. **Back alternates sides** after every repetition, as its sources say. Two of them give no hold, so the side bend and seated march pause for only 1 second.
+5. **Test seams:** the two above are used as proposed, unless the owner objects.
 
 ## Out of Scope for Version 1
 

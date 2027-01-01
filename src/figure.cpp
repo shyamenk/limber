@@ -176,7 +176,8 @@ void Figure::paint(QPainter *painter) {
     p.scale(scale, scale);
     p.setClipRect(QRectF(0, 0, canvas, canvas));
     p.setPen(Qt::NoPen);
-    if (m_mirrored) {
+    // The march lifts the far leg instead, so the figure never turns around.
+    if (m_mirrored && m_exercise != "seated-march") {
         p.translate(canvas, 0);
         p.scale(-1, 1);
     }
@@ -194,6 +195,12 @@ void Figure::paint(QPainter *painter) {
         paintWristStretch(p, false);
     else if (m_exercise == "palms-together")
         paintPalmsTogether(p);
+    else if (m_exercise == "twist")
+        paintTwist(p);
+    else if (m_exercise == "side-bend")
+        paintSideBend(p);
+    else if (m_exercise == "seated-march")
+        paintSeatedMarch(p);
 }
 
 void Figure::paintSideBody(QPainter &p, const QPointF &head, const QPointF &shoulder, bool neckWorks) const {
@@ -450,9 +457,7 @@ void Figure::paintPalmsTogether(QPainter &p) const {
     p.translate(11, -9);
     p.scale(0.78, 0.78);
     paintFrontBody(p, 0, false, false);
-    p.setBrush(mix(0.28));
-    for (const qreal side : {-1, 1})
-        p.drawPath(limb({50 + side * 11, 122}, 13, {50 + side * 17, 146}, 14));
+    paintLap(p);
 
     // The hands sink with the palms together while the elbows open out.
     const qreal wristHeight = 98 + 17 * m_progress;
@@ -493,6 +498,206 @@ void Figure::paintPalmsTogether(QPainter &p) const {
         }
         QPainterPath shaft(QPointF(104, 78));
         shaft.lineTo(QPointF(104, 96));
+        arrow(p, shaft, m_accent);
+    }
+}
+
+void Figure::paintLap(QPainter &p) const {
+    p.setBrush(mix(0.28));
+    for (const qreal side : {-1, 1})
+        p.drawPath(limb({50 + side * 11, 122}, 13, {50 + side * 17, 146}, 14));
+}
+
+// The neck and torso from the front, with every point moved by place.
+QPainterPath Figure::paintTrunk(QPainter &p, const std::function<QPointF(qreal, qreal)> &place) const {
+    QPainterPath neck(place(-20, 70));
+    neck.cubicTo(place(-9, 64), place(-8.5, 49), place(-8, 39));
+    neck.lineTo(place(8, 39));
+    neck.cubicTo(place(8.5, 49), place(9, 64), place(20, 70));
+    neck.closeSubpath();
+    p.setBrush(mix(0.66));
+    p.drawPath(neck);
+
+    const QList<QPointF> half{{0, 70}, {8, 68}, {16, 67.5}, {25, 70.5}, {27, 80}, {22, 94}, {20, 118}};
+    QList<QPointF> outline;
+    for (const QPointF &point : half)
+        outline << place(point.x(), point.y());
+    for (qsizetype i = half.size() - 1; i > 0; --i)
+        outline << place(-half[i].x(), half[i].y());
+    const QPainterPath torso = spline(outline);
+    p.setBrush(mix(0.36));
+    p.drawPath(torso);
+    return torso;
+}
+
+void Figure::paintTwist(QPainter &p) const {
+    p.translate(11, -9);
+    p.scale(0.78, 0.78);
+    const qreal turn = 45 * m_progress;
+    const qreal across = qCos(qDegreesToRadians(turn)), forward = qSin(qDegreesToRadians(turn));
+    // Where a point lands once the upper body has turned. Depth is how far
+    // it is in front of the spine.
+    auto turned = [&](qreal x, qreal depth, qreal y) { return QPointF(50 + x * across + depth * forward, y); };
+
+    // The turn grows from still hips up to the shoulders, and a turned chest
+    // looks narrower.
+    const QPainterPath torso = paintTrunk(p, [&](qreal x, qreal y) {
+        const qreal share = y < 62 ? 0 : qBound(0.0, (114 - y) / 36, 1.0);
+        const qreal angle = qDegreesToRadians(turn * share);
+        return QPointF(50 + x * qSqrt(qPow(qCos(angle), 2) + qPow(0.5 * qSin(angle), 2)), y);
+    });
+
+    // The twist is felt around the ribs.
+    QPainterPath ribs;
+    ribs.addRect(QRectF(0, 84, 100, 26));
+    p.setBrush(m_accent);
+    p.drawPath(torso.intersected(ribs).subtracted(torso.translated(10, 0).intersected(torso.translated(-10, 0))));
+    paintLap(p);
+
+    p.setBrush(mix(0.62));
+    p.drawPath(circle(turned(12, 0, 31), 2.6));
+    p.drawPath(circle(turned(-12, 0, 31), 2.6));
+    p.setBrush(mix(0.78));
+    p.drawPath(circle(turned(0, 16, 34), 2.3));
+    p.drawPath(headFront().translated(neckBase));
+    if (across < 0.97) {
+        p.setBrush(mix(0.62));
+        p.drawEllipse(turned(-12, 0, 31), 2.1, 3);
+    }
+
+    for (const qreal side : {-1, 1}) {
+        p.setBrush(mix(0.46));
+        p.drawPath(limb(turned(side * 25, 0, 79), 9, turned(side * 15, 20, 96), 6.8));
+    }
+    // The same arm stays on top when the picture is mirrored.
+    const qreal below = m_mirrored ? 1 : -1;
+    p.setPen(QPen(mix(0.36), 0.8));
+    p.setBrush(mix(0.78));
+    for (const qreal side : {below, -below})
+        p.drawPath(limb(turned(side * 15, 20, 96), 5.8, turned(-side * 17, 9, 79), 4.6));
+    p.setPen(Qt::NoPen);
+
+    if (m_guides) {
+        QPainterPath shaft;
+        const QRectF orbit(2, 96, 96, 34);
+        shaft.arcMoveTo(orbit, 245);
+        shaft.arcTo(orbit, 245, 85);
+        arrow(p, shaft, m_accent);
+    }
+}
+
+void Figure::paintSideBend(QPainter &p) const {
+    p.translate(8, -5);
+    p.scale(0.74, 0.74);
+    // The spine bends evenly from still hips up to the shoulders, and the
+    // neck and head carry on in the same line.
+    constexpr qreal hips = 116, bending = 46;
+    auto spineAt = [&](qreal lean, qreal y) {
+        const qreal height = hips - y, full = qMax(0.0001, qDegreesToRadians(lean));
+        const qreal angle = full * qBound(0.0, height / bending, 1.0), radius = bending / full;
+        const qreal straight = qMax(0.0, height - bending);
+        QTransform place;
+        place.translate(50 + radius * (1 - qCos(angle)) + straight * qSin(angle),
+                        hips - qMin(height, 0.0) - radius * qSin(angle) - straight * qCos(angle));
+        place.rotate(qRadiansToDegrees(angle));
+        return place;
+    };
+    const qreal lean = 25 * m_progress;
+    auto place = [&](qreal x, qreal y) { return spineAt(lean, y).map(QPointF(x, 0)); };
+
+    const QPainterPath torso = paintTrunk(p, place);
+    // The side the body leans away from is stretched.
+    QList<QPointF> side;
+    for (const QPointF &point : QList<QPointF>{{-30, 76}, {-28, 94}, {-26, 112}, {-9, 112}, {-9, 94}, {-15, 76}})
+        side << place(point.x(), point.y());
+    p.setBrush(m_accent);
+    p.drawPath(torso.intersected(spline(side)));
+    paintLap(p);
+
+    const QTransform head = spineAt(lean, neckBase.y());
+    p.setBrush(mix(0.62));
+    for (const qreal ear : {-12, 12})
+        p.drawPath(head.map(circle({ear, -25}, 2.6)));
+    p.setBrush(mix(0.78));
+    p.drawPath(head.map(headFront()));
+
+    // The arms hang, so one hand slides down as the other comes up.
+    for (const qreal arm : {-1, 1}) {
+        const QPointF shoulder = place(arm * 26, 78);
+        const QPointF wrist = shoulder + QPointF(arm * 11, 39);
+        p.setBrush(mix(0.78));
+        p.drawPath(limb(wrist, 4.6, wrist + QPointF(0, 8), 4));
+        p.setBrush(mix(0.46));
+        p.drawPath(limb(shoulder, 8.5, wrist, 6));
+    }
+
+    if (m_guides) {
+        ghost(p, headFront().translated(neckBase), mix(0.5));
+        QPainterPath shaft;
+        const QRectF orbit(50 - 107, hips - 107, 214, 214);
+        shaft.arcMoveTo(orbit, 67);
+        shaft.arcTo(orbit, 67, -17);
+        arrow(p, shaft, m_accent);
+    }
+}
+
+void Figure::paintSeatedMarch(QPainter &p) const {
+    // The whole body from the side, clear of the chair's back.
+    p.setBrush(mix(0.16));
+    p.drawRoundedRect(QRectF(17, 34, 4, 38), 2, 2);
+    p.drawRoundedRect(QRectF(17, 69, 43, 4.5), 2, 2);
+    p.drawRoundedRect(QRectF(19, 70, 3.5, 28), 1.5, 1.5);
+    p.drawRoundedRect(QRectF(54, 70, 3.5, 28), 1.5, 1.5);
+
+    const QPointF hip(40, 62);
+    auto thigh = [&](qreal lift) { return limb(hip, 7.5, hip + polar(27, -lift), 5.2); };
+    auto shin = [&](qreal lift) {
+        const QPointF knee = hip + polar(27, -lift), ankle = knee + QPointF(-0.5, 27);
+        return limb(knee, 5.2, ankle, 3.2).united(limb(ankle + QPointF(0, 2), 3, ankle + QPointF(8.5, 3.6), 2));
+    };
+    auto leg = [&](bool lifts, const QColor &color) {
+        const qreal lift = lifts ? 30 * m_progress : 0;
+        p.setBrush(color);
+        p.drawPath(shin(lift).united(thigh(lift)));
+        if (lifts) {
+            // The front of the hip and thigh does the lifting.
+            p.setBrush(m_accent);
+            p.drawPath(thigh(lift).subtracted(thigh(lift).translated(polar(5, 90 - lift))));
+        }
+    };
+
+    p.save();
+    p.translate(3, -1.5);
+    leg(m_mirrored, mix(0.26));
+    p.restore();
+
+    p.setBrush(mix(0.66));
+    p.drawPath(sleeve({41, 22}, 4.6, {39, 36}, 6));
+    QTransform head;
+    head.translate(43, 17);
+    head.scale(0.62, 0.62);
+    p.setBrush(mix(0.78));
+    p.drawPath(head.map(headProfile({0, 0})));
+    p.setBrush(mix(0.62));
+    p.drawPath(head.map(circle({-2, 0.5}, 2.8)));
+    p.setBrush(mix(0.36));
+    p.drawPath(spline(
+        {{34, 31}, {41, 31}, {48, 34}, {51, 42}, {49.5, 52}, {49, 66}, {40, 69.5}, {32, 66}, {31, 54}, {28.5, 42}}));
+    leg(!m_mirrored, mix(0.42));
+
+    // The hand holds the side of the seat.
+    const QPointF elbow(33, 54), hand(39, 70);
+    p.setBrush(mix(0.78));
+    p.drawPath(limb(elbow, 3.7, hand, 3.1));
+    p.setPen(QPen(mix(0.36), 0.5));
+    p.setBrush(mix(0.52));
+    p.drawPath(limb({38.5, 38}, 5.6, elbow, 4.4));
+    p.setPen(Qt::NoPen);
+
+    if (m_guides) {
+        ghost(p, shin(0).united(thigh(0)), mix(0.5));
+        QPainterPath shaft(QPointF(84, 62));
+        shaft.lineTo(QPointF(84, 46));
         arrow(p, shaft, m_accent);
     }
 }

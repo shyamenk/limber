@@ -112,19 +112,19 @@ Tasks are in the order they should be done. Each task gets its GitHub issue numb
 - [x] S1: Back-of-forearm and palms-together figures — depends on: none
 - [x] S2: Routine data — depends on: S1
 
-### T8 · feat/back-routine · Priority: High · Depends on: T5
+### T8 · #13 · feat/back-routine · Priority: High · Depends on: T5
 
 **What:** Add the seated Back routine.
 
 **Acceptance Criteria:**
-- [ ] All three exercises have both poses, a cue, a common mistake and a source.
-- [ ] All three carry the chair warning.
-- [ ] The routine lasts between 2:30 and 3:30.
-- [ ] 3 selects it.
+- [x] All three exercises have both poses, a cue, a common mistake and a source.
+- [x] All three carry the chair warning.
+- [x] The routine lasts between 2:30 and 3:30.
+- [x] 3 selects it.
 
 **Subtasks:**
-- [ ] S1: Twist, side bend and seated march figures — depends on: none
-- [ ] S2: Routine data — depends on: S1
+- [x] S1: Twist, side bend and seated march figures — depends on: none
+- [x] S2: Routine data — depends on: S1
 
 ---
 
@@ -150,7 +150,7 @@ Tasks are in the order they should be done. Each task gets its GitHub issue numb
 
 **Acceptance Criteria:**
 - [ ] The safety note appears before the first session and not again once accepted.
-- [ ] An exercise's warning appears during its gap.
+- [x] An exercise's warning appears during its gap. (Done in T8.)
 - [ ] `?` shows the shortcuts, safety note and every source.
 
 **Subtasks:**
