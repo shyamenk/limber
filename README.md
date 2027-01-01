@@ -2,7 +2,7 @@
 
 A guided 3-minute movement break you can do sitting at your desk, for Omarchy.
 
-Limber is at an early stage. All four routines work from start to finish; the safety note and sources in the app are still to come. See [the requirements](docs/PRD.md) and [the backlog](docs/progress/BACKLOG.md).
+Limber is at an early stage. All four routines work from start to finish; the `limber start` command and the package are still to come. See [the requirements](docs/PRD.md) and [the backlog](docs/progress/BACKLOG.md).
 
 Limber offers general movement breaks, not medical advice. No clinician has reviewed it.
 
@@ -16,7 +16,8 @@ Limber offers general movement breaks, not medical advice. No clinician has revi
 | Escape | End the session |
 | M | Mute or unmute the tones |
 | A | Switch between animation and still pictures |
-| ? | Show or hide the shortcuts |
+| ? | Show or hide the help: shortcuts, safety note and sources |
+| Up, Down | Scroll the help |
 | Q | Quit |
 
 ## Your history

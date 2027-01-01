@@ -187,6 +187,14 @@ QImage draw(const QString &exercise, qreal progress, const QColor &foreground = 
     return image;
 }
 
+// Settings of someone who has accepted the safety note.
+QString acceptedSettings(const QTemporaryDir &dir) {
+    const QString path = dir.filePath("settings.ini");
+    if (!QFile::exists(path))
+        write(path, "[General]\nsafetyAccepted=true\n");
+    return path;
+}
+
 int pixels(const QImage &image, const QColor &color) {
     int found = 0;
     for (int y = 0; y < image.height(); ++y)
@@ -222,8 +230,14 @@ class LimberTests : public QObject {
 private slots:
     void initTestCase() { QStandardPaths::setTestModeEnabled(true); QQuickStyle::setStyle("Material"); Figure::registerType(); }
 
-    // Each test starts without a history, which would change what is chosen.
-    void init() { QFile::remove(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/limber/sessions.json"); }
+    // Each test starts with the safety note accepted and without a history,
+    // which would change what is chosen.
+    void init() {
+        const QString config = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/limber";
+        QVERIFY(QDir().mkpath(config));
+        QVERIFY(write(config + "/settings.ini", "[General]\nsafetyAccepted=true\n"));
+        QFile::remove(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/limber/sessions.json");
+    }
 
     void figureMovesBetweenStartAndHold_data() { exercises_data(); }
     void figureMovesBetweenStartAndHold() {
@@ -370,7 +384,7 @@ private slots:
 
     void sessionSoundsHoldAndRelease() {
         QTemporaryDir dir;
-        Backend backend(false, dir.filePath("settings.ini"));
+        Backend backend(false, acceptedSettings(dir));
         QSignalSpy tones(&backend, &Backend::tone);
         auto heard = [&] {
             QStringList names;
@@ -401,7 +415,7 @@ private slots:
 
     void muteSilencesTheTonesAndIsRemembered() {
         QTemporaryDir dir;
-        const QString settings = dir.filePath("settings.ini");
+        const QString settings = acceptedSettings(dir);
         {
             Backend backend(false, settings);
             QVERIFY(!backend.muted());
@@ -419,7 +433,7 @@ private slots:
 
     void logRecordsFinishedAndUnfinishedSessions() {
         QTemporaryDir dir;
-        const QString log = dir.filePath("data/sessions.json"), settings = dir.filePath("settings.ini");
+        const QString log = dir.filePath("data/sessions.json"), settings = acceptedSettings(dir);
         auto entries = [&] {
             QFile file(log);
             return file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll()).array() : QJsonArray();
@@ -451,7 +465,7 @@ private slots:
 
     void leastRecentlyFinishedRoutineIsPreselected() {
         QTemporaryDir dir;
-        const QString log = dir.filePath("sessions.json"), settings = dir.filePath("settings.ini");
+        const QString log = dir.filePath("sessions.json"), settings = acceptedSettings(dir);
         auto preselected = [&] { return Backend(false, settings, log).selected(); };
         const QDateTime monday(QDate(2026, 1, 5), QTime(9, 0));
         QCOMPARE(preselected(), 0);
@@ -501,7 +515,7 @@ private slots:
     void damagedLogIsReportedAndKept() {
         QFETCH(QByteArray, contents);
         QTemporaryDir dir;
-        const QString log = dir.filePath("sessions.json"), settings = dir.filePath("settings.ini");
+        const QString log = dir.filePath("sessions.json"), settings = acceptedSettings(dir);
         auto read = [&](const QString &name) {
             QFile file(dir.filePath(name));
             return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray("missing");
@@ -524,7 +538,7 @@ private slots:
     void logThatCannotBeSavedIsReported() {
         QTemporaryDir dir;
         QVERIFY(write(dir.filePath("file"), "not a folder"));
-        Backend backend(false, dir.filePath("settings.ini"), dir.filePath("file/sessions.json"));
+        Backend backend(false, acceptedSettings(dir), dir.filePath("file/sessions.json"));
         QVERIFY(backend.logProblem().isEmpty());
         backend.start();
         backend.advance(300);
@@ -537,12 +551,49 @@ private slots:
         QTemporaryDir dir;
         const QString log = dir.filePath("sessions.json");
         QVERIFY(QDir().mkpath(log + "/inside"));
-        Backend backend(false, dir.filePath("settings.ini"), log);
+        Backend backend(false, acceptedSettings(dir), log);
         QVERIFY(backend.logProblem().contains("can't be read"));
         backend.start();
         backend.advance(300);
         QVERIFY(backend.logProblem().contains("can't be read"));
         QVERIFY(QFileInfo(log + "/inside").isDir());
+    }
+
+    void noSessionStartsBeforeTheSafetyNoteIsAccepted() {
+        QTemporaryDir dir;
+        const QString settings = dir.filePath("settings.ini"), log = dir.filePath("sessions.json");
+        {
+            Backend backend(false, settings, log);
+            QVERIFY(!backend.safetyAccepted());
+            backend.start();
+            QVERIFY(!backend.active());
+        }
+        Backend backend(false, settings, log);
+        QVERIFY(!backend.safetyAccepted());
+        backend.acceptSafety();
+        backend.start();
+        QVERIFY(backend.active());
+        QVERIFY(Backend(false, settings, log).safetyAccepted());
+    }
+
+    void sourcesCoverEveryExercise() {
+        QMap<QString, QString> covered;
+        for (const QVariant &entry : Backend(false).sources()) {
+            const QVariantMap source = entry.toMap();
+            const QString link = source.value("link").toString();
+            QVERIFY2(!covered.contains(link), qPrintable(link));
+            QVERIFY2(link.startsWith("https://") && !source.value("title").toString().isEmpty(), qPrintable(link));
+            covered[link] = source.value("exercises").toString();
+        }
+        for (const Routine &routine : Catalog::routines()) {
+            for (const Exercise &exercise : routine.exercises) {
+                QVERIFY2(covered.value(exercise.link).contains(exercise.name), qPrintable(exercise.id));
+                for (const Source &other : exercise.others)
+                    QVERIFY2(covered.value(other.link).contains(exercise.name), qPrintable(exercise.id));
+                if (routine.id == "desk")
+                    QVERIFY2(!exercise.others.isEmpty(), qPrintable(exercise.id));
+            }
+        }
     }
 
     void unknownRoutinesCannotBeChosen() {
@@ -830,6 +881,11 @@ private slots:
         auto text = [&](const QString &name) { return item(root, name)->property("text").toString(); };
         auto shown = [&](const QString &name) { return item(root, name)->isVisible(); };
 
+        // The safety note comes first, and Space accepts it without starting.
+        QVERIFY(shown("safety") && !shown("home") && !shown("session"));
+        QTest::keyClick(window, Qt::Key_Space);
+        QVERIFY(!shown("safety") && !backend.active());
+
         // Home lists the routines with their length.
         QVERIFY(shown("home") && !shown("session"));
         QCOMPARE(item(item(root, "routine0"), "length")->property("text").toString(), QString("3 min"));
@@ -918,12 +974,40 @@ private slots:
             QCOMPARE(text("week"), line);
         }
 
+        // Help holds a running session, and ? closes it again.
         auto *help = window->findChild<QObject *>("help");
+        QTest::keyClick(window, Qt::Key_Space);
         QTest::keyClick(window, '?');
         QTRY_VERIFY(help->property("opened").toBool());
+        QVERIFY(backend.paused());
+        auto *scroll = help->property("contentItem").value<QQuickItem *>();
+        QVERIFY(item(scroll, "helpSafety")->property("text").toString().contains("No clinician has reviewed it"));
+        for (int i = 0; i < backend.sources().size(); ++i)
+            QVERIFY(item(scroll, "source" + QString::number(i)));
+
+        // It scrolls with the arrows, and Tab brings a source into view.
+        window->resize(640, 460);
+        QTRY_VERIFY(scroll->height() < 460);
+        QTest::keyClick(window, Qt::Key_Down);
+        QVERIFY(scroll->property("contentY").toReal() > 0);
+        QTest::keyClick(window, Qt::Key_Up);
+        QCOMPARE(scroll->property("contentY").toReal(), 0.0);
+        QTest::keyClick(window, Qt::Key_Tab);
+        auto *source = item(scroll, "source0");
+        QVERIFY(source->hasActiveFocus());
+        QVERIFY(source->y() + source->height() <= scroll->property("contentY").toReal() + scroll->height() + 1);
+
+        QTest::keyClick(window, '?');
         // A Material popup animates out: `opened` drops at once, `visible` after.
+        QTRY_VERIFY(!help->property("visible").toBool());
+        QVERIFY(backend.active() && !backend.paused());
+
+        // Escape closes the help first, not the session behind it.
+        QTest::keyClick(window, '?');
+        QTRY_VERIFY(help->property("opened").toBool());
         QTest::keyClick(window, Qt::Key_Escape);
         QTRY_VERIFY(!help->property("visible").toBool());
+        QVERIFY(backend.active());
 
         QVERIFY2(warnings.isEmpty(), qPrintable(warnings.join('\n')));
         QCoreApplication::removeTranslator(&translator);

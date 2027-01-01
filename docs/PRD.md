@@ -84,7 +84,8 @@ Limber offers a guided movement break. It does not claim to treat or prevent pai
 | M | Mute or unmute |
 | A | Switch between animation and still pictures |
 | Escape | End the session and return home |
-| ? | Shortcuts, safety note and sources |
+| ? | Shortcuts, safety note and sources; a running session waits |
+| Up, Down | Scroll the help |
 | Q | Quit |
 
 The A and Escape keys were not discussed; they are proposed here because both actions need a key.

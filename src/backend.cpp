@@ -11,7 +11,9 @@ Backend::Backend(bool clock, const QString &settings, const QString &log, QObjec
     : QObject(parent), m_settings(settings), m_log(log), m_clock(clock) {
     if (m_settings.isEmpty())
         m_settings = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/limber/settings.ini";
-    m_muted = QSettings(m_settings, QSettings::IniFormat).value("muted", false).toBool();
+    const QSettings saved(m_settings, QSettings::IniFormat);
+    m_muted = saved.value("muted", false).toBool();
+    m_safetyAccepted = saved.value("safetyAccepted", false).toBool();
     m_timer.setInterval(16);
     m_timer.setTimerType(Qt::PreciseTimer);
     connect(&m_timer, &QTimer::timeout, this, [this] { advance(m_sinceTick.restart() / 1000.0); });
@@ -27,6 +29,31 @@ QVariantList Backend::routines() const {
     QVariantList list;
     for (const Routine &routine : m_routines)
         list << QVariantMap{{"name", routine.name}, {"minutes", qRound(routine.seconds() / 60)}};
+    return list;
+}
+
+QVariantList Backend::sources() const {
+    QList<Source> sources;
+    QList<QStringList> covered;
+    for (const Routine &routine : m_routines) {
+        for (const Exercise &exercise : routine.exercises) {
+            for (const Source &source : QList<Source>{{exercise.source, exercise.link}} + exercise.others) {
+                qsizetype i = 0;
+                while (i < sources.size() && sources[i].link != source.link)
+                    ++i;
+                if (i == sources.size()) {
+                    sources << source;
+                    covered << QStringList();
+                }
+                covered[i] << exercise.name;
+            }
+        }
+    }
+    QVariantList list;
+    for (qsizetype i = 0; i < sources.size(); ++i)
+        list << QVariantMap{{"title", sources[i].title},
+                            {"link", sources[i].link},
+                            {"exercises", QLocale().createSeparatedList(covered[i])}};
     return list;
 }
 
@@ -96,8 +123,14 @@ void Backend::select(int routine) {
     emit changed();
 }
 
+void Backend::acceptSafety() {
+    m_safetyAccepted = true;
+    QSettings(m_settings, QSettings::IniFormat).setValue("safetyAccepted", true);
+    emit changed();
+}
+
 void Backend::start() {
-    if (active())
+    if (active() || !m_safetyAccepted)
         return;
     const QList<Exercise> &exercises = m_routines[m_selected].exercises;
     for (int i = 0; i < exercises.size(); ++i) {
