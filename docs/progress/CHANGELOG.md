@@ -17,3 +17,8 @@
 - A safety note to accept before the first session.
 - Help with the shortcuts, the safety note and every source, which pauses a running session.
 - `limber start <routine>`, to start a routine from a terminal, a script or a key.
+- An app icon, and a README with a screenshot, the safety note and the sources.
+
+### Fixed
+
+- The window behind the help is dimmed in dark themes too, instead of turning pale.
