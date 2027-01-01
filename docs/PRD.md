@@ -60,7 +60,7 @@ Limber offers a guided movement break. It does not claim to treat or prevent pai
 
 - **Exercise catalog:** data describing each exercise and routine. An exercise has an identifier, name, type, timing, sides, start pose, hold pose, highlighted area, cue, common mistake, optional warning, and source title and link. An exercise without a source fails the tests.
 - **Session engine:** turns a routine into timed steps and reports the current step, time left, side and repetition. It takes its clock from outside so tests don't wait in real time.
-- **Session log:** records the start time, routine and whether it finished. It is stored locally under the user's XDG data directory and written atomically.
+- **Session log:** records the start time, routine and whether it finished. It is stored as `limber/sessions.json` under the user's XDG data directory and written atomically. A damaged log is renamed beside it, never deleted.
 - **Figure:** draws a faceless person from joint angles and moves between two poses. Limbs are tapered, and the neck, shoulders and spine curve are distinct. Wrist exercises use a larger hand and forearm in the same style. Colours come from the theme, and the highlighted area uses the accent.
 - **Window:** the home screen, session screen, first-launch safety note and help overlay.
 - **Theme and Translator:** the shared Omarchy components from the scaffold.

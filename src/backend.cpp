@@ -1,18 +1,26 @@
 #include "backend.h"
 
+#include <QDir>
 #include <QEasingCurve>
+#include <QLocale>
 #include <QSettings>
 #include <QStandardPaths>
 #include <QtMath>
 
-Backend::Backend(bool clock, const QString &settings, QObject *parent)
-    : QObject(parent), m_settings(settings), m_clock(clock) {
+Backend::Backend(bool clock, const QString &settings, const QString &log, QObject *parent)
+    : QObject(parent), m_settings(settings), m_log(log), m_clock(clock) {
     if (m_settings.isEmpty())
         m_settings = QStandardPaths::writableLocation(QStandardPaths::GenericConfigLocation) + "/limber/settings.ini";
     m_muted = QSettings(m_settings, QSettings::IniFormat).value("muted", false).toBool();
     m_timer.setInterval(16);
     m_timer.setTimerType(Qt::PreciseTimer);
     connect(&m_timer, &QTimer::timeout, this, [this] { advance(m_sinceTick.restart() / 1000.0); });
+    selectLeastRecent();
+}
+
+Backend::~Backend() {
+    if (active())
+        record(false);
 }
 
 QVariantList Backend::routines() const {
@@ -20,6 +28,27 @@ QVariantList Backend::routines() const {
     for (const Routine &routine : m_routines)
         list << QVariantMap{{"name", routine.name}, {"minutes", qRound(routine.seconds() / 60)}};
     return list;
+}
+
+int Backend::finishedThisWeek() const {
+    return m_log.finishedInWeekOf(QDate::currentDate(), QLocale::system().firstDayOfWeek());
+}
+
+QString Backend::logProblem() const {
+    QString path = m_log.problemPath();
+    if (path.startsWith(QDir::homePath() + "/"))
+        path.replace(0, QDir::homePath().size(), "~");
+    switch (m_log.problem()) {
+    case SessionLog::Damaged:
+        return tr("Your session history was damaged. It is kept as %1, and a new one has started.").arg(path);
+    case SessionLog::Unreadable:
+        return tr("Your session history can't be read, so sessions aren't being saved: %1").arg(path);
+    case SessionLog::Unwritable:
+        return tr("Your last session couldn't be saved: %1").arg(path);
+    case SessionLog::None:
+        break;
+    }
+    return {};
 }
 
 QString Backend::phase() const {
@@ -83,6 +112,7 @@ void Backend::start() {
             m_steps << Step{i, Release, exercise.move, side, repetition};
         }
     }
+    m_startedAt = QDateTime::currentDateTimeUtc();
     m_step = 0;
     m_elapsed = 0;
     m_finished = false;
@@ -165,6 +195,7 @@ void Backend::advance(double seconds) {
 void Backend::retranslate() {
     m_routines = Catalog::routines();
     emit textsChanged();
+    emit logChanged();
     emit exerciseChanged();
 }
 
@@ -181,12 +212,28 @@ void Backend::goToExercise(int exercise) {
     end(true);
 }
 
+void Backend::record(bool finished) {
+    m_log.record(m_routines[m_selected].id, m_startedAt, finished);
+    emit logChanged();
+}
+
+void Backend::selectLeastRecent() {
+    QStringList ids;
+    for (const Routine &routine : m_routines)
+        ids << routine.id;
+    m_selected = m_log.leastRecent(ids);
+}
+
 void Backend::end(bool finished) {
+    record(finished);
     m_steps.clear();
     m_step = 0;
     m_elapsed = 0;
     m_paused = false;
     m_finished = finished;
+    // Ready for the next break. One ended early stays chosen, to start again.
+    if (finished)
+        selectLeastRecent();
     updateClock();
     emit exerciseChanged();
     emit changed();

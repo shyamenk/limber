@@ -1,6 +1,10 @@
 {
   "%1 min": "%1 min",
   "%1 of %2": "%1 of %2",
+  "%Ln sessions finished this week": {
+    "one": "%Ln session finished this week",
+    "other": "%Ln sessions finished this week"
+  },
   "All exercises are done sitting down.": "All exercises are done sitting down.",
   "Ankle points": "Ankle points",
   "Arm across chest": "Arm across chest",
@@ -89,5 +93,8 @@
   "Switch between animation and still pictures": "Switch between animation and still pictures",
   "Take a movement break": "Take a movement break",
   "Upper-body twist": "Upper-body twist",
-  "Wrists": "Wrists"
+  "Wrists": "Wrists",
+  "Your last session couldn't be saved: %1": "Your last session couldn't be saved: %1",
+  "Your session history can't be read, so sessions aren't being saved: %1": "Your session history can't be read, so sessions aren't being saved: %1",
+  "Your session history was damaged. It is kept as %1, and a new one has started.": "Your session history was damaged. It is kept as %1, and a new one has started."
 }

@@ -116,6 +116,18 @@ ApplicationWindow {
             }
 
             Caption { text: qsTr("Press Space to start, or ? for help"); topPadding: 12 }
+            Caption {
+                objectName: "week"
+                // The smallest window has room for one line or the other.
+                visible: backend.finishedThisWeek > 0 && backend.logProblem === ""
+                text: qsTr("%Ln sessions finished this week", "", backend.finishedThisWeek)
+            }
+            Caption {
+                objectName: "logProblem"
+                visible: text !== ""
+                text: backend.logProblem
+                font.bold: true
+            }
         }
 
         ColumnLayout {

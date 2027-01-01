@@ -1,5 +1,6 @@
 #include <QDir>
 #include <QFile>
+#include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
 #include <QPainter>
@@ -19,6 +20,7 @@
 #include "backend.h"
 #include "catalog.h"
 #include "figure.h"
+#include "sessionlog.h"
 #include "theme.h"
 #include "tones.h"
 #include "translator.h"
@@ -220,6 +222,9 @@ class LimberTests : public QObject {
 private slots:
     void initTestCase() { QStandardPaths::setTestModeEnabled(true); QQuickStyle::setStyle("Material"); Figure::registerType(); }
 
+    // Each test starts without a history, which would change what is chosen.
+    void init() { QFile::remove(QStandardPaths::writableLocation(QStandardPaths::GenericDataLocation) + "/limber/sessions.json"); }
+
     void figureMovesBetweenStartAndHold_data() { exercises_data(); }
     void figureMovesBetweenStartAndHold() {
         QFETCH(QString, exercise);
@@ -410,6 +415,134 @@ private slots:
         QVERIFY(again.muted());
         again.toggleMuted();
         QVERIFY(!Backend(false, settings).muted());
+    }
+
+    void logRecordsFinishedAndUnfinishedSessions() {
+        QTemporaryDir dir;
+        const QString log = dir.filePath("data/sessions.json"), settings = dir.filePath("settings.ini");
+        auto entries = [&] {
+            QFile file(log);
+            return file.open(QIODevice::ReadOnly) ? QJsonDocument::fromJson(file.readAll()).array() : QJsonArray();
+        };
+        {
+            Backend backend(false, settings, log);
+            QVERIFY(entries().isEmpty());
+            backend.start();
+            backend.advance(300);
+            QCOMPARE(entries().size(), 1);
+            QCOMPARE(entries().at(0)["routine"].toString(), QString("neck"));
+            QVERIFY(entries().at(0)["finished"].toBool());
+            const QDateTime started = QDateTime::fromString(entries().at(0)["started"].toString(), Qt::ISODateWithMs);
+            QVERIFY(qAbs(started.secsTo(QDateTime::currentDateTimeUtc())) < 60);
+
+            backend.select(2);
+            backend.start();
+            backend.advance(10);
+            backend.stop();
+            QCOMPARE(entries().size(), 2);
+            QCOMPARE(entries().at(1)["routine"].toString(), QString("back"));
+            QVERIFY(!entries().at(1)["finished"].toBool(true));
+            backend.start();
+        }
+        // Quitting in the middle of one ends it early too.
+        QCOMPARE(entries().size(), 3);
+        QVERIFY(!entries().at(2)["finished"].toBool(true));
+    }
+
+    void leastRecentlyFinishedRoutineIsPreselected() {
+        QTemporaryDir dir;
+        const QString log = dir.filePath("sessions.json"), settings = dir.filePath("settings.ini");
+        auto preselected = [&] { return Backend(false, settings, log).selected(); };
+        const QDateTime monday(QDate(2026, 1, 5), QTime(9, 0));
+        QCOMPARE(preselected(), 0);
+        SessionLog(log).record("neck", monday, true);
+        QCOMPARE(preselected(), 1);
+        // One ended early doesn't count.
+        SessionLog(log).record("wrists", monday.addDays(1), false);
+        QCOMPARE(preselected(), 1);
+        SessionLog(log).record("desk", monday.addDays(1), true);
+        SessionLog(log).record("wrists", monday.addDays(2), true);
+        SessionLog(log).record("back", monday.addDays(3), true);
+        QCOMPARE(preselected(), 0);
+        SessionLog(log).record("neck", monday.addDays(4), true);
+        QCOMPARE(preselected(), 3);
+
+        // Finishing it moves on to the next, without opening Limber again.
+        Backend backend(false, settings, log);
+        backend.start();
+        backend.advance(300);
+        QCOMPARE(backend.selected(), 1);
+    }
+
+    void weekCountsFinishedSessions() {
+        QTemporaryDir dir;
+        SessionLog log(dir.filePath("sessions.json"));
+        const QDate wednesday(2027, 1, 6);
+        QCOMPARE(log.finishedInWeekOf(wednesday, Qt::Monday), 0);
+        log.record("neck", QDateTime(QDate(2027, 1, 2), QTime(23, 59)), true);
+        log.record("neck", QDateTime(QDate(2027, 1, 3), QTime(0, 0)), true);
+        log.record("neck", QDateTime(QDate(2027, 1, 4), QTime(0, 0)), true);
+        log.record("back", QDateTime(wednesday, QTime(12, 0)), true);
+        log.record("back", QDateTime(wednesday, QTime(13, 0)), false);
+        QCOMPARE(log.finishedInWeekOf(wednesday, Qt::Monday), 2);
+        QCOMPARE(log.finishedInWeekOf(wednesday, Qt::Sunday), 3);
+        // On the first day itself, the week has just begun.
+        QCOMPARE(log.finishedInWeekOf(QDate(2027, 1, 4), Qt::Monday), 2);
+        QCOMPARE(log.finishedInWeekOf(QDate(2027, 1, 11), Qt::Monday), 0);
+    }
+
+    void damagedLogIsReportedAndKept_data() {
+        QTest::addColumn<QByteArray>("contents");
+        QTest::newRow("cut off") << QByteArray("[{\"routine\": \"ne");
+        QTest::newRow("empty") << QByteArray();
+        QTest::newRow("not a list") << QByteArray("{}");
+        QTest::newRow("bad entry") << QByteArray("[{\"routine\": \"neck\", \"started\": \"soon\", \"finished\": true}]");
+    }
+    void damagedLogIsReportedAndKept() {
+        QFETCH(QByteArray, contents);
+        QTemporaryDir dir;
+        const QString log = dir.filePath("sessions.json"), settings = dir.filePath("settings.ini");
+        auto read = [&](const QString &name) {
+            QFile file(dir.filePath(name));
+            return file.open(QIODevice::ReadOnly) ? file.readAll() : QByteArray("missing");
+        };
+        QVERIFY(write(dir.filePath("sessions-damaged.json"), "an earlier one"));
+        QVERIFY(write(log, contents));
+        Backend backend(false, settings, log);
+        QVERIFY(backend.logProblem().contains("sessions-damaged-2.json"));
+        QCOMPARE(read("sessions-damaged-2.json"), contents);
+        QCOMPARE(read("sessions-damaged.json"), QByteArray("an earlier one"));
+
+        // Sessions are recorded again, and the message stays until Limber closes.
+        backend.start();
+        backend.advance(300);
+        QCOMPARE(backend.finishedThisWeek(), 1);
+        QVERIFY(!backend.logProblem().isEmpty());
+        QVERIFY(Backend(false, settings, log).logProblem().isEmpty());
+    }
+
+    void logThatCannotBeSavedIsReported() {
+        QTemporaryDir dir;
+        QVERIFY(write(dir.filePath("file"), "not a folder"));
+        Backend backend(false, dir.filePath("settings.ini"), dir.filePath("file/sessions.json"));
+        QVERIFY(backend.logProblem().isEmpty());
+        backend.start();
+        backend.advance(300);
+        QVERIFY(backend.finished());
+        QVERIFY(backend.logProblem().contains("couldn't be saved"));
+    }
+
+    void logThatCannotBeReadIsLeftAlone() {
+        // A folder in its place can't be opened, even by root as in CI.
+        QTemporaryDir dir;
+        const QString log = dir.filePath("sessions.json");
+        QVERIFY(QDir().mkpath(log + "/inside"));
+        Backend backend(false, dir.filePath("settings.ini"), log);
+        QVERIFY(backend.logProblem().contains("can't be read"));
+        backend.start();
+        backend.advance(300);
+        QVERIFY(backend.logProblem().contains("can't be read"));
+        QVERIFY(QFileInfo(log + "/inside").isDir());
     }
 
     void unknownRoutinesCannotBeChosen() {
@@ -672,7 +805,7 @@ private slots:
         Translator translator(dir.path() + "/language");
         QCoreApplication::installTranslator(&translator);
         Theme theme(dir.path());
-        Backend backend(false, dir.filePath("settings.ini"));
+        Backend backend(false, dir.filePath("settings.ini"), dir.filePath("sessions.json"));
         Tones tones;
 
         QQmlApplicationEngine engine;
@@ -703,6 +836,8 @@ private slots:
         QCOMPARE(item(item(root, "routine1"), "length")->property("text").toString(), QString("3 min"));
         QCOMPARE(item(item(root, "routine2"), "length")->property("text").toString(), QString("3 min"));
         QCOMPARE(item(item(root, "routine3"), "length")->property("text").toString(), QString("3 min"));
+
+        QVERIFY(!shown("week") && !shown("logProblem"));
 
         // Space starts, and the gap shows both pictures and the cue.
         QTest::keyClick(window, Qt::Key_Space);
@@ -773,6 +908,15 @@ private slots:
         QCOMPARE(text("name"), QString("Neck turn"));
         QCOMPARE(text("position"), QString("1 of 5"));
         QTest::keyClick(window, Qt::Key_Escape);
+
+        // The week's line appears with the first finished session.
+        QVERIFY(!shown("week"));
+        for (const QString line : {"1 session finished this week", "2 sessions finished this week"}) {
+            QTest::keyClick(window, Qt::Key_Space);
+            backend.advance(300);
+            QVERIFY(shown("week"));
+            QCOMPARE(text("week"), line);
+        }
 
         auto *help = window->findChild<QObject *>("help");
         QTest::keyClick(window, '?');
