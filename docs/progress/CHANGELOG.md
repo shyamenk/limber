@@ -14,3 +14,5 @@
 - The Back routine: upper-body twist, side bend and seated march, with a chair warning before each.
 - The Desk reset routine: neck turn, arm across chest, overhead reach, finger spread and ankle points.
 - A session history kept on this computer, which preselects the routine finished longest ago and shows how many sessions you finished this week.
+- A safety note to accept before the first session.
+- Help with the shortcuts, the safety note and every source, which pauses a running session.

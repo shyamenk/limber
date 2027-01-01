@@ -21,9 +21,9 @@ ApplicationWindow {
 
     readonly property bool rightToLeft: Qt.application.layoutDirection === Qt.RightToLeft
 
-    Shortcut { sequence: "?"; onActivated: help.opened ? help.close() : help.open() }
-    Shortcut { sequence: "Q"; onActivated: Qt.quit() }
-    Shortcut { sequence: "Space"; onActivated: backend.active ? backend.togglePaused() : backend.start() }
+    Shortcut { sequence: "?"; enabled: !help.visible; onActivated: help.open() }
+    Shortcut { sequence: "Q"; enabled: !help.visible; onActivated: Qt.quit() }
+    Shortcut { sequence: "Space"; onActivated: !backend.safetyAccepted ? backend.acceptSafety() : backend.active ? backend.togglePaused() : backend.start() }
     Shortcut { sequence: "A"; onActivated: backend.toggleAnimated() }
     Shortcut { sequence: "M"; onActivated: backend.toggleMuted() }
     Shortcut { sequence: "1"; onActivated: backend.select(0) }
@@ -33,6 +33,9 @@ ApplicationWindow {
     Shortcut { sequence: "Left"; enabled: backend.active; onActivated: backend.previous() }
     Shortcut { sequence: "Right"; enabled: backend.active; onActivated: backend.next() }
     Shortcut { sequence: "Escape"; enabled: backend.active; onActivated: backend.stop() }
+
+    readonly property string safetyNote: qsTr("Limber offers general movement breaks, not medical advice. No clinician has reviewed it. Move gently, and stop if you feel pain, dizziness, numbness or tingling. If you have an injury, a medical condition or recent surgery, ask a health professional first.")
+    readonly property string chairNote: qsTr("Sit on a stable chair with both feet flat on the floor. If it has wheels, lock them or use another chair.")
 
     component Pose: Figure {
         exercise: backend.exercise.id ?? ""
@@ -56,10 +59,42 @@ ApplicationWindow {
         LayoutMirroring.childrenInherit: true
 
         ColumnLayout {
+            objectName: "safety"
+            anchors.centerIn: parent
+            width: Math.min(parent.width - 64, 480)
+            visible: !backend.safetyAccepted
+            spacing: 16
+
+            Caption { text: qsTr("Before you start"); font.pixelSize: 28 }
+            Caption { text: win.safetyNote; horizontalAlignment: Text.AlignLeft; font.pixelSize: 16 }
+            Caption { text: win.chairNote; horizontalAlignment: Text.AlignLeft; font.pixelSize: 16 }
+            Button {
+                id: accept
+                objectName: "accept"
+                Layout.alignment: Qt.AlignHCenter
+                Layout.topMargin: 8
+                text: qsTr("I understand")
+                // Space belongs to the window's shortcut.
+                focusPolicy: Qt.NoFocus
+                leftPadding: 24
+                rightPadding: 24
+                background: Rectangle { color: theme.accent; radius: theme.radius; implicitHeight: 44 }
+                contentItem: Label {
+                    text: accept.text
+                    color: theme.accentForeground
+                    horizontalAlignment: Text.AlignHCenter
+                    verticalAlignment: Text.AlignVCenter
+                }
+                onClicked: backend.acceptSafety()
+            }
+            Caption { text: qsTr("Or press Space") }
+        }
+
+        ColumnLayout {
             objectName: "home"
             anchors.centerIn: parent
             width: Math.min(parent.width - 64, 480)
-            visible: !backend.active
+            visible: backend.safetyAccepted && !backend.active
             spacing: 12
 
             Caption { text: qsTr("Take a movement break"); font.pixelSize: 28 }
@@ -228,44 +263,125 @@ ApplicationWindow {
         id: help
         objectName: "help"
         anchors.centerIn: Overlay.overlay
+        width: Math.min(win.width - 48, 640)
+        height: Math.min(win.height - 48, scroll.contentHeight + topPadding + bottomPadding)
         modal: true
         focus: true
         padding: 24
         background: Rectangle {
             color: theme.background
-            border.color: theme.colors.selection
+            border.color: theme.colors.selection ?? theme.foreground
             radius: theme.radius
         }
 
-        ColumnLayout {
-            spacing: 8
-            // A popup is not an Item and doesn't inherit the window's
-            // mirroring, so its content opts in.
-            LayoutMirroring.enabled: win.rightToLeft
-            LayoutMirroring.childrenInherit: true
+        // A running session waits while its help is read.
+        property bool holding: false
+        onAboutToShow: {
+            scroll.contentY = 0
+            holding = backend.active && !backend.paused
+            if (holding)
+                backend.togglePaused()
+        }
+        onClosed: {
+            if (holding && backend.active && backend.paused)
+                backend.togglePaused()
+            holding = false
+        }
 
-            Repeater {
-                model: [
-                    { keys: "Space", action: qsTr("Start, pause or resume") },
-                    { keys: "1 2 3 4", action: qsTr("Choose a routine") },
-                    { keys: "← →", action: qsTr("Previous or next exercise") },
-                    { keys: "Esc", action: qsTr("End the session") },
-                    { keys: "M", action: qsTr("Mute or unmute the tones") },
-                    { keys: "A", action: qsTr("Switch between animation and still pictures") },
-                    { keys: "?", action: qsTr("Show or hide the shortcuts") },
-                    { keys: "Q", action: qsTr("Quit") }
-                ]
-                delegate: RowLayout {
-                    required property var modelData
-                    spacing: 24
+        contentItem: Flickable {
+            id: scroll
+            objectName: "scroll"
+            focus: true
+            clip: true
+            contentHeight: content.implicitHeight
+            boundsBehavior: Flickable.StopAtBounds
+            ScrollBar.vertical: ScrollBar { policy: scroll.contentHeight > scroll.height ? ScrollBar.AlwaysOn : ScrollBar.AsNeeded }
 
-                    Label {
-                        Layout.preferredWidth: 64
-                        text: modelData.keys
-                        color: theme.accent
-                        font.bold: true
+            function scrollTo(y: real) { contentY = Math.max(0, Math.min(y, contentHeight - height)) }
+            Keys.onUpPressed: scrollTo(contentY - 48)
+            Keys.onDownPressed: scrollTo(contentY + 48)
+
+            // The open help takes the window's keys, so it closes itself.
+            Shortcut { sequence: "?"; enabled: help.visible; onActivated: help.close() }
+            Shortcut { sequence: "Q"; enabled: help.visible; onActivated: Qt.quit() }
+
+            ColumnLayout {
+                id: content
+                width: scroll.width - 16
+                spacing: 8
+                // A popup is not an Item and doesn't inherit the window's
+                // mirroring, so its content opts in.
+                LayoutMirroring.enabled: win.rightToLeft
+                LayoutMirroring.childrenInherit: true
+
+                Repeater {
+                    model: [
+                        { keys: "Space", action: qsTr("Start, pause or resume") },
+                        { keys: "1 2 3 4", action: qsTr("Choose a routine") },
+                        { keys: "← →", action: qsTr("Previous or next exercise") },
+                        { keys: "Esc", action: qsTr("End the session") },
+                        { keys: "M", action: qsTr("Mute or unmute the tones") },
+                        { keys: "A", action: qsTr("Switch between animation and still pictures") },
+                        { keys: "?", action: qsTr("Show or hide this help") },
+                        { keys: "↑ ↓", action: qsTr("Scroll this help") },
+                        { keys: "Q", action: qsTr("Quit") }
+                    ]
+                    delegate: RowLayout {
+                        id: shortcut
+                        required property var modelData
+                        spacing: 24
+
+                        Label {
+                            Layout.preferredWidth: 64
+                            text: shortcut.modelData.keys
+                            color: theme.accent
+                            font.bold: true
+                        }
+                        Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: shortcut.modelData.action }
                     }
-                    Label { text: modelData.action }
+                }
+
+                Label { Layout.topMargin: 16; text: qsTr("Safety"); font.pixelSize: 18; font.bold: true }
+                Label { objectName: "helpSafety"; Layout.fillWidth: true; wrapMode: Text.Wrap; text: win.safetyNote }
+                Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: win.chairNote }
+
+                Label { Layout.topMargin: 16; text: qsTr("Sources"); font.pixelSize: 18; font.bold: true }
+                Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: qsTr("Click one, or press Tab and Enter, to open it in your browser.") }
+                Repeater {
+                    model: backend.sources
+                    delegate: ColumnLayout {
+                        id: source
+                        required property int index
+                        required property var modelData
+                        objectName: "source" + index
+                        Layout.fillWidth: true
+                        Layout.topMargin: 4
+                        spacing: 2
+                        activeFocusOnTab: true
+                        onActiveFocusChanged: {
+                            if (!activeFocus)
+                                return
+                            if (y < scroll.contentY)
+                                scroll.scrollTo(y)
+                            else if (y + height > scroll.contentY + scroll.height)
+                                scroll.scrollTo(y + height - scroll.height)
+                        }
+                        Keys.onReturnPressed: open()
+                        Keys.onEnterPressed: open()
+                        function open() { Qt.openUrlExternally(modelData.link) }
+
+                        Label {
+                            Layout.fillWidth: true
+                            wrapMode: Text.Wrap
+                            text: source.modelData.title
+                            color: theme.accent
+                            font.bold: source.activeFocus
+                            font.underline: true
+                            HoverHandler { cursorShape: Qt.PointingHandCursor }
+                            TapHandler { onTapped: source.open() }
+                        }
+                        Label { Layout.fillWidth: true; wrapMode: Text.Wrap; text: source.modelData.exercises }
+                    }
                 }
             }
         }

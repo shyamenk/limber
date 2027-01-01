@@ -13,6 +13,8 @@
 class Backend : public QObject {
     Q_OBJECT
     Q_PROPERTY(QVariantList routines READ routines NOTIFY textsChanged)
+    Q_PROPERTY(QVariantList sources READ sources NOTIFY textsChanged)
+    Q_PROPERTY(bool safetyAccepted READ safetyAccepted NOTIFY changed)
     Q_PROPERTY(int selected READ selected NOTIFY changed)
     Q_PROPERTY(bool active READ active NOTIFY changed)
     Q_PROPERTY(bool finished READ finished NOTIFY changed)
@@ -39,6 +41,9 @@ public:
     ~Backend() override;
 
     QVariantList routines() const;
+    // Every source once, with the exercises it covers.
+    QVariantList sources() const;
+    bool safetyAccepted() const { return m_safetyAccepted; }
     int selected() const { return m_selected; }
     bool active() const { return !m_steps.isEmpty(); }
     bool finished() const { return m_finished; }
@@ -56,6 +61,8 @@ public:
     qreal progress() const;
 
     Q_INVOKABLE void select(int routine);
+    // No session starts until the safety note is accepted.
+    Q_INVOKABLE void acceptSafety();
     Q_INVOKABLE void start();
     Q_INVOKABLE void stop();
     Q_INVOKABLE void togglePaused();
@@ -103,6 +110,7 @@ private:
     bool m_paused = false;
     bool m_animated = true;
     bool m_muted = false;
+    bool m_safetyAccepted = false;
     QString m_settings;
     SessionLog m_log;
     QDateTime m_startedAt;

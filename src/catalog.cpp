@@ -152,9 +152,19 @@ QList<Routine> Catalog::routines() {
                          true,
                          chair};
 
-    // The Desk reset. docs/PRD.md lists a second source for each.
+    // The Desk reset. docs/PRD.md compares what their sources say.
     const QString santaCruz = "UC Santa Cruz, Stretching exercises";
     const QString santaCruzLink = "https://ehs.ucsc.edu/?p=1804";
+    const Source florida{"University of Florida, Office ergonomics",
+                         "https://www.ehs.ufl.edu/wp-content/uploads/2025/10/EHS-Office-Ergonomics-Pamphlet_2025.pdf"};
+    const Source ccohs{"CCOHS (Canada), Stretching at the workstation",
+                       "https://www.ccohs.ca/oshanswers/ergonomics/office/stretching.html"};
+    const Source boston{
+        "Boston University, Computer workstation stretches",
+        "https://www.bu.edu/ehs/residential-safety-home/residential-safety-programs-services/"
+        "industrial-hygiene/ergonomics-2/computer-workstation-ergonomics/computer-workstation-stretches/"};
+    const Source virginia{"Virginia Tech, Ergonomics",
+                          "https://healthcenter.vt.edu/content/dam/healthcenter_vt_edu/assets/docs/Ergo.pdf"};
     const Exercise neckTurn{"neck-turn",
                             Exercise::Hold,
                             2,
@@ -167,7 +177,9 @@ QList<Routine> Catalog::routines() {
                             tr("Feel it along the other side of your neck."),
                             nhs,
                             nhsLink,
-                            true};
+                            true,
+                            {},
+                            {florida, {bhf, bhfLink}}};
     // The movement is from this source, which holds it for 15 to 20 seconds. The
     // shorter hold is the University of Florida's, listed in the PRD.
     const Exercise armAcross{"arm-across",
@@ -181,7 +193,10 @@ QList<Routine> Catalog::routines() {
                              tr("Don't pull on the elbow itself or twist your body."),
                              tr("Feel it behind your shoulder."),
                              santaCruz,
-                             santaCruzLink};
+                             santaCruzLink,
+                             false,
+                             {},
+                             {florida, ccohs}};
     const Exercise overheadReach{"overhead-reach",
                                  Exercise::Hold,
                                  2,
@@ -193,7 +208,10 @@ QList<Routine> Catalog::routines() {
                                  tr("Don't arch your back or hold your breath."),
                                  tr("Feel it in your arms and the sides of your ribs."),
                                  santaCruz,
-                                 santaCruzLink};
+                                 santaCruzLink,
+                                 false,
+                                 {},
+                                 {boston, ccohs}};
     const Exercise fingerSpread{"finger-spread",
                                 Exercise::Hold,
                                 2,
@@ -205,7 +223,10 @@ QList<Routine> Catalog::routines() {
                                 tr("Don't strain. Stop at a mild stretch."),
                                 tr("Feel it across your palms and fingers."),
                                 santaCruz,
-                                santaCruzLink};
+                                santaCruzLink,
+                                false,
+                                {},
+                                {boston, virginia}};
     // Its source gives no hold, so this is only a moment to change direction.
     const Exercise anklePoints{"ankle-points",
                                Exercise::Repeat,
@@ -220,7 +241,8 @@ QList<Routine> Catalog::routines() {
                                bhf,
                                bhfLink,
                                false,
-                               chair};
+                               chair,
+                               {{nhs, nhsLink}, ccohs}};
     return {{"neck", tr("Neck and shoulders"), {shoulderRolls, sideNeck, chinTuck, bladeSqueeze}},
             {"wrists", tr("Wrists"), {palmUp, palmDown, palmsTogether}},
             {"back", tr("Back"), {twist, sideBend, march}},

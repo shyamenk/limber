@@ -4,6 +4,11 @@
 #include <QList>
 #include <QString>
 
+struct Source {
+    QString title;
+    QString link;
+};
+
 struct Exercise {
     enum Type { Hold, Repeat };
 
@@ -23,6 +28,8 @@ struct Exercise {
     // Changes side after every repetition, rather than halfway.
     bool alternates = false;
     QString warning = {};
+    // More sources it was checked against.
+    QList<Source> others = {};
 
     // Goes around without stopping, rather than into a hold and back.
     bool circular() const { return hold == 0; }

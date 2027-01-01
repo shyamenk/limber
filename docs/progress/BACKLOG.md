@@ -159,18 +159,18 @@ Tasks are in the order they should be done. Each task gets its GitHub issue numb
 - [x] S1: Read and write the log atomically — depends on: none
 - [x] S2: Preselection and weekly line — depends on: S1
 
-### T10 · feat/safety-and-help · Priority: High · Depends on: T5
+### T10 · #19 · feat/safety-and-help · Priority: High · Depends on: T5
 
 **What:** Add the safety note, exercise warnings and help overlay.
 
 **Acceptance Criteria:**
-- [ ] The safety note appears before the first session and not again once accepted.
+- [x] The safety note appears before the first session and not again once accepted.
 - [x] An exercise's warning appears during its gap. (Done in T8.)
-- [ ] `?` shows the shortcuts, safety note and every source.
+- [x] `?` shows the shortcuts, safety note and every source.
 
 **Subtasks:**
-- [ ] S1: Safety note — depends on: none
-- [ ] S2: Warnings and help — depends on: S1
+- [x] S1: Safety note — depends on: none
+- [x] S2: Warnings and help — depends on: S1
 
 ### T11 · feat/start-command · Priority: Medium · Depends on: T10
 
