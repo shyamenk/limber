@@ -266,6 +266,8 @@ ApplicationWindow {
         width: Math.min(win.width - 48, 640)
         height: Math.min(win.height - 48, scroll.contentHeight + topPadding + bottomPadding)
         modal: true
+        // Material dims a dark window with white.
+        Overlay.modal: Rectangle { color: "#99000000" }
         focus: true
         padding: 24
         background: Rectangle {

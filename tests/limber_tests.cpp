@@ -700,6 +700,16 @@ private slots:
         }
     }
 
+    void readmeListsEverySource() {
+        QFile readme(QFINDTESTDATA("../README.md"));
+        QVERIFY(readme.open(QIODevice::ReadOnly));
+        const QString text = QString::fromUtf8(readme.readAll());
+        for (const QVariant &source : Backend(false).sources()) {
+            const QString link = source.toMap().value("link").toString();
+            QVERIFY2(text.contains("](" + link + ")"), qPrintable(link));
+        }
+    }
+
     void unknownRoutinesCannotBeChosen() {
         Backend backend(false);
         backend.select(7);

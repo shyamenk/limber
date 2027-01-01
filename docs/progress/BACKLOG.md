@@ -188,19 +188,19 @@ Tasks are in the order they should be done. Each task gets its GitHub issue numb
 
 ## M5 — Release
 
-### T12 · chore/release-checks · Priority: High · Depends on: T7, T8, T9, T10, T11, T14
+### T12 · #23 · chore/release-checks · Priority: High · Depends on: T7, T8, T9, T10, T11, T14
 
 **What:** Finish the README and the last checks, then start two weeks of use.
 
 **Acceptance Criteria:**
-- [ ] Every exercise's source matches its movement.
-- [ ] The README has a screenshot, the shortcuts, the safety note and the sources.
-- [ ] UI: long words and right-to-left layout look right (checked by eye).
+- [x] Every exercise's source matches its movement.
+- [x] The README has a screenshot, the shortcuts, the safety note and the sources.
+- [x] UI: long words and right-to-left layout look right (checked by eye).
 - [ ] The owner has used Limber for two weeks without a problem that stops a session.
 
 **Subtasks:**
-- [ ] S1: README and icon — depends on: none
-- [ ] S2: Layout checks — depends on: S1
+- [x] S1: README and icon — depends on: none
+- [x] S2: Layout checks — depends on: S1
 
 ### T13 · chore/package · Priority: Medium · Depends on: T12
 

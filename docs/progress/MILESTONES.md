@@ -12,5 +12,5 @@ The other three routines. Depends on: M2
 ## M4 — Log, command and safety | Status: [x] Done
 Session history, `limber start`, the safety note and the help overlay. Depends on: M2
 
-## M5 — Release | Status: [ ] Not Started
+## M5 — Release | Status: [ ] In Progress
 Two weeks of the owner's own use, then a public release. Depends on: M3, M4
