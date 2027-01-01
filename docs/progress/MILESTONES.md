@@ -6,7 +6,7 @@ Draw and animate the chin tuck and palm-up wrist stretch, and get the owner's ap
 ## M2 — Session flow, with Neck and shoulders | Status: [x] Done
 The home screen, timed session, tones and first full routine. Depends on: M1
 
-## M3 — Wrists and Back | Status: [ ] Not Started
+## M3 — Wrists and Back | Status: [ ] In Progress
 The other two routines. Depends on: M2
 
 ## M4 — Log, command and safety | Status: [ ] Not Started

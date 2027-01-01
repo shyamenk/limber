@@ -96,16 +96,41 @@ QPainterPath headProfile(const QPointF &center) {
         .translated(center);
 }
 
-// The hand seen from the thumb side, palm up, pointing right from the wrist.
+// Seen from the front, the head tips over the base of the neck.
+constexpr QPointF neckBase(50, 56);
+
+QTransform headAt(qreal tilt) {
+    QTransform place;
+    place.translate(neckBase.x(), neckBase.y());
+    place.rotate(tilt);
+    return place;
+}
+
+QPainterPath headFront() {
+    return spline({{0, -42},
+                   {8.5, -39},
+                   {12, -30},
+                   {11, -20},
+                   {6.5, -11.5},
+                   {0, -9},
+                   {-6.5, -11.5},
+                   {-11, -20},
+                   {-12, -30},
+                   {-8.5, -39}});
+}
+
+// The hand seen from the thumb side, pointing right from the wrist.
 struct Hand {
     QPainterPath outline;
     QPainterPath thumb;
 };
 
-Hand sideHand(const QPointF &wrist, qreal degrees) {
+Hand sideHand(const QPointF &wrist, qreal degrees, bool palmUp) {
     QTransform place;
     place.translate(wrist.x(), wrist.y());
     place.rotate(degrees);
+    if (!palmUp)
+        place.scale(1, -1);
     const QPainterPath outline = spline({{-3, -4.8},
                                          {4, -5.6},
                                          {11, -6.2},
@@ -118,7 +143,10 @@ Hand sideHand(const QPointF &wrist, qreal degrees) {
                                          {18, 4.9},
                                          {9, 5.6},
                                          {-3, 4.9}});
-    const QPainterPath thumb = limb({5, 0}, 3.9, {13, -2.6}, 2.9).united(limb({13, -2.6}, 2.9, {20, -3}, 2.2));
+    // Palm down, the thumb hangs clear of the palm, which tells the two apart.
+    const QPointF knuckle = palmUp ? QPointF(13, -2.6) : QPointF(13, -5.5);
+    const QPointF tip = palmUp ? QPointF(20, -3) : QPointF(20, -9.5);
+    const QPainterPath thumb = limb({5, 0}, 3.9, knuckle, 2.9).united(limb(knuckle, 2.9, tip, 2.2));
     return {place.map(outline), place.map(thumb)};
 }
 
@@ -161,7 +189,11 @@ void Figure::paint(QPainter *painter) {
     else if (m_exercise == "blade-squeeze")
         paintBladeSqueeze(p);
     else if (m_exercise == "wrist-palm-up")
-        paintWristPalmUp(p);
+        paintWristStretch(p, true);
+    else if (m_exercise == "wrist-palm-down")
+        paintWristStretch(p, false);
+    else if (m_exercise == "palms-together")
+        paintPalmsTogether(p);
 }
 
 void Figure::paintSideBody(QPainter &p, const QPointF &head, const QPointF &shoulder, bool neckWorks) const {
@@ -244,28 +276,8 @@ void Figure::paintShoulderRolls(QPainter &p) const {
     }
 }
 
-void Figure::paintSideNeck(QPainter &p) const {
-    // Seen from the front. The head tips over the base of the neck.
-    const QPointF pivot(50, 56);
-    auto headAt = [&](qreal tilt) {
-        QTransform place;
-        place.translate(pivot.x(), pivot.y());
-        place.rotate(tilt);
-        return place;
-    };
-    const qreal tilt = 34 * m_progress;
+void Figure::paintFrontBody(QPainter &p, qreal tilt, bool neckWorks, bool armsRest) const {
     const QTransform place = headAt(tilt);
-    const QPainterPath face = spline({{0, -42},
-                                      {8.5, -39},
-                                      {12, -30},
-                                      {11, -20},
-                                      {6.5, -11.5},
-                                      {0, -9},
-                                      {-6.5, -11.5},
-                                      {-11, -20},
-                                      {-12, -30},
-                                      {-8.5, -39}});
-
     p.setBrush(mix(0.16));
     p.drawRoundedRect(QRectF(27, 74, 46, 50), 4, 4);
 
@@ -279,23 +291,27 @@ void Figure::paintSideNeck(QPainter &p) const {
     p.drawPath(neck);
 
     // The side the head leans away from is stretched.
-    QPainterPath band(QPointF(30, 70));
-    band.cubicTo(QPointF(41, 64), left + QPointF(-0.5, 10), left);
-    band.lineTo(place.map(QPointF(-2.5, -15)));
-    band.cubicTo(place.map(QPointF(-2.5, -8)), QPointF(46, 64), QPointF(40, 72));
-    band.closeSubpath();
-    p.setBrush(m_accent);
-    p.drawPath(band.intersected(neck));
+    if (neckWorks) {
+        QPainterPath band(QPointF(30, 70));
+        band.cubicTo(QPointF(41, 64), left + QPointF(-0.5, 10), left);
+        band.lineTo(place.map(QPointF(-2.5, -15)));
+        band.cubicTo(place.map(QPointF(-2.5, -8)), QPointF(46, 64), QPointF(40, 72));
+        band.closeSubpath();
+        p.setBrush(m_accent);
+        p.drawPath(band.intersected(neck));
+    }
 
     p.setBrush(mix(0.62));
     for (const qreal side : {-1, 1})
         p.drawPath(place.map(circle({side * 12, -25}, 2.6)));
     p.setBrush(mix(0.78));
-    p.drawPath(place.map(face));
+    p.drawPath(place.map(headFront()));
 
-    p.setBrush(mix(0.46));
-    p.drawPath(limb({25, 79}, 9, {21, 118}, 7));
-    p.drawPath(limb({75, 79}, 9, {79, 118}, 7));
+    if (armsRest) {
+        p.setBrush(mix(0.46));
+        p.drawPath(limb({25, 79}, 9, {21, 118}, 7));
+        p.drawPath(limb({75, 79}, 9, {79, 118}, 7));
+    }
     p.setBrush(mix(0.36));
     p.drawPath(spline({{50, 70},
                        {58, 68},
@@ -310,11 +326,14 @@ void Figure::paintSideNeck(QPainter &p) const {
                        {25, 70.5},
                        {34, 67.5},
                        {42, 68}}));
+}
 
+void Figure::paintSideNeck(QPainter &p) const {
+    paintFrontBody(p, 34 * m_progress, true, true);
     if (m_guides) {
-        ghost(p, headAt(0).map(face), mix(0.5));
+        ghost(p, headAt(0).map(headFront()), mix(0.5));
         QPainterPath shaft;
-        const QRectF orbit(pivot.x() - 50, pivot.y() - 50, 100, 100);
+        const QRectF orbit(neckBase.x() - 50, neckBase.y() - 50, 100, 100);
         shaft.arcMoveTo(orbit, 72);
         shaft.arcTo(orbit, 72, -32);
         arrow(p, shaft, m_accent);
@@ -373,26 +392,28 @@ void Figure::paintBladeSqueeze(QPainter &p) const {
     }
 }
 
-void Figure::paintWristPalmUp(QPainter &p) const {
+void Figure::paintWristStretch(QPainter &p, bool palmUp) const {
     p.translate(0, -10);
     const QPointF wrist(49, 36);
     const qreal bend = 76 * m_progress;
-    const Hand hand = sideHand(wrist, bend);
+    const Hand hand = sideHand(wrist, bend, palmUp);
 
     // The helping hand comes from behind and holds the fingers all the way.
     const QPointF grip = wrist + polar(26, bend);
+    const QPointF helperElbow(-20, 112);
     const QPointF helperWrist = grip + QPointF(-15, 15) + QPointF(-3, -6) * m_progress;
-    const QPainterPath helperArm = limb({-20, 112}, 12, helperWrist, 5.4);
+    const QPainterPath helperArm = limb(helperElbow, 12, helperWrist, 5.4);
     p.setBrush(mix(0.5));
     p.drawPath(helperArm.united(limb(helperWrist, 5.4, grip, 7.2)));
     p.setBrush(mix(0.28));
-    p.drawPath(sleeve({-20, 112}, 15, QPointF(-20, 112) + (helperWrist - QPointF(-20, 112)) * 0.6, 10));
+    p.drawPath(sleeve(helperElbow, 15, helperElbow + (helperWrist - helperElbow) * 0.6, 10));
 
     const QPainterPath forearm = limb({-12, 37}, 11, wrist, 5);
     p.setBrush(mix(0.78));
     p.drawPath(forearm.united(hand.outline).united(circle(wrist, 5.3)));
 
-    // The stretch is felt along the palm side of the forearm.
+    // The stretch is felt along the top: the inside of the forearm with the
+    // palm up, and the back of it with the palm down.
     QPainterPath band = spline({{18, 20}, {34, 24}, {46, 29}, {46, 33.5}, {34, 32.5}, {18, 31.5}});
     p.setBrush(m_accent);
     p.drawPath(band.intersected(forearm));
@@ -400,7 +421,7 @@ void Figure::paintWristPalmUp(QPainter &p) const {
     p.setBrush(mix(0.68));
     p.drawPath(hand.thumb);
 
-    // Its fingers wrap over the palm side, so only their ends show.
+    // Its fingers wrap over the far side of the hand, so only their ends show.
     p.save();
     p.translate(grip);
     p.rotate(bend);
@@ -415,11 +436,63 @@ void Figure::paintWristPalmUp(QPainter &p) const {
     p.drawPath(sleeve({-12, 37}, 14, {19, 36.5}, 11));
 
     if (m_guides) {
-        ghost(p, sideHand(wrist, 0).outline, mix(0.5));
+        ghost(p, sideHand(wrist, 0, palmUp).outline, mix(0.5));
         QPainterPath shaft;
         const QRectF orbit(wrist.x() - 43, wrist.y() - 43, 86, 86);
         shaft.arcMoveTo(orbit, -14);
         shaft.arcTo(orbit, -14, -40);
+        arrow(p, shaft, m_accent);
+    }
+}
+
+void Figure::paintPalmsTogether(QPainter &p) const {
+    // Further away than the other front view, so the hands fit down to the lap.
+    p.translate(11, -9);
+    p.scale(0.78, 0.78);
+    paintFrontBody(p, 0, false, false);
+    p.setBrush(mix(0.28));
+    for (const qreal side : {-1, 1})
+        p.drawPath(limb({50 + side * 11, 122}, 13, {50 + side * 17, 146}, 14));
+
+    // The hands sink with the palms together while the elbows open out.
+    const qreal wristHeight = 98 + 17 * m_progress;
+    auto palm = [](qreal height) {
+        return spline({{0, -27}, {2.6, -25.5}, {4.2, -17}, {6, -8}, {6.6, 0}, {4.5, 4.5}, {0, 5}})
+            .translated(50, height);
+    };
+    for (const qreal side : {-1, 1}) {
+        p.save();
+        p.translate(50, 0);
+        p.scale(side, 1);
+        p.translate(-50, 0);
+        const QPointF shoulder(75, 79), elbow(85 + 6 * m_progress, 112 - 2 * m_progress), wrist(55, wristHeight);
+        const QPainterPath forearm = limb(elbow, 6.8, wrist, 4.4);
+        p.setBrush(mix(0.78));
+        p.drawPath(forearm);
+
+        // The stretch is felt under the forearm.
+        p.setBrush(m_accent);
+        p.drawPath(forearm.subtracted(forearm.translated(-1, -4.5)));
+
+        p.setBrush(mix(0.46));
+        p.drawPath(limb(shoulder, 9, elbow, 7.4));
+        p.setPen(QPen(mix(0.36), 0.8));
+        p.setBrush(mix(0.78));
+        p.drawPath(palm(wristHeight));
+        p.setPen(Qt::NoPen);
+        p.restore();
+    }
+
+    if (m_guides) {
+        for (const qreal side : {-1, 1}) {
+            QTransform mirror;
+            mirror.translate(50, 0);
+            mirror.scale(side, 1);
+            mirror.translate(-50, 0);
+            ghost(p, mirror.map(palm(98)), mix(0.6));
+        }
+        QPainterPath shaft(QPointF(104, 78));
+        shaft.lineTo(QPointF(104, 96));
         arrow(p, shaft, m_accent);
     }
 }
