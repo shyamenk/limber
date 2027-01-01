@@ -16,9 +16,9 @@ Limber offers a guided movement break. It does not claim to treat or prevent pai
 
 ### Starting
 
-1. As a desk worker, I want to see three routines with their length, so that I can choose one that suits the time I have.
+1. As a desk worker, I want to see four routines with their length, so that I can choose one that suits the time I have.
 2. As a desk worker, I want the routine I did least recently to be preselected, so that I can start with one key and still cover every area.
-3. As a keyboard user, I want to press 1, 2 or 3 to choose a routine and Space to start, so that I never need the mouse.
+3. As a keyboard user, I want to press 1, 2, 3 or 4 to choose a routine and Space to start, so that I never need the mouse.
 4. As a terminal user, I want to run `limber start neck`, so that I can bind a routine to a key or script.
 5. As a terminal user, I want a clear error and a list of valid names when I mistype a routine, so that I can correct it.
 
@@ -79,7 +79,7 @@ Limber offers a guided movement break. It does not claim to treat or prevent pai
 | Key | Action |
 |---|---|
 | Space | Start the selected routine; pause or resume a session |
-| 1, 2, 3 | Choose a routine |
+| 1, 2, 3, 4 | Choose a routine |
 | Left, Right | Previous or next exercise |
 | M | Mute or unmute |
 | A | Switch between animation and still pictures |
@@ -111,6 +111,11 @@ All exercises are seated and need only a chair. The source for shoulder rolls ha
 | Back | Upper-body twist | Hold | Arms crossed, turn without moving hips, 5 seconds, 5 times each side [4] | Yes |
 | | Side bend | Repeat | Lean to one side without moving hips, 6–8 times each side [5] | Yes |
 | | Seated march (strengthening) | Repeat | Sit away from the backrest and lift one bent leg at a time, 5 lifts each leg [4] | Yes |
+| Desk reset | Neck turn | Hold | Look over one shoulder, 5 seconds, 3 times each side [4] | Yes |
+| | Arm across chest | Hold | Hold one arm just above the elbow and draw it across, 15–20 seconds each side [6] | Not stated |
+| | Overhead reach | Hold | Fingers interlaced, palms up, straighten the arms, 10–20 seconds, 3 times [6] | Not stated |
+| | Finger spread | Hold | Straighten and spread the fingers for 10 seconds, bend them, then spread again [6] | Not stated |
+| | Ankle points | Repeat | One foot off the floor, point it away and flex it back, 8–12 times each foot [5] | Yes |
 
 The chin tuck and shoulder-blade squeeze are counted as strengthening in this plan; their sources present them as stretches. The seated march works the hips and thighs, not the back directly.
 
@@ -119,6 +124,21 @@ The chin tuck and shoulder-blade squeeze are counted as strengthening in this pl
 3. Kaiser Permanente, *Wrist: Exercises*: https://healthy.kaiserpermanente.org/health-wellness/health-encyclopedia/he.Wrist-Exercises.ad1518
 4. NHS, *Sitting exercises*: https://www.nhs.uk/live-well/exercise/sitting-exercises/
 5. British Heart Foundation, *Chair-based exercises*: https://www.bhf.org.uk/informationsupport/heart-matters-magazine/activity/chair-based-exercises
+6. UC Santa Cruz, *Stretching exercises*: https://ehs.ucsc.edu/?p=1804
+7. University of Florida, *Office ergonomics*: https://www.ehs.ufl.edu/wp-content/uploads/2025/10/EHS-Office-Ergonomics-Pamphlet_2025.pdf
+8. CCOHS (Canada), *Stretching at the workstation*: https://www.ccohs.ca/oshanswers/ergonomics/office/stretching.html
+9. Boston University, *Computer workstation stretches*: https://www.bu.edu/ehs/residential-safety-home/residential-safety-programs-services/industrial-hygiene/ergonomics-2/computer-workstation-ergonomics/computer-workstation-stretches/
+10. Virginia Tech, *Ergonomics*: https://healthcenter.vt.edu/content/dam/healthcenter_vt_edu/assets/docs/Ergo.pdf
+
+Each Desk reset exercise was checked against at least one more source:
+
+| Exercise | Other sources | Limber uses |
+|---|---|---|
+| Neck turn | 3–5 seconds, 3 times each side [7]; 8–12 turns each way [5] | 5 seconds, 3 times each side |
+| Arm across chest | 10 seconds [7]; 5 seconds [8] | 10 seconds, once each side |
+| Overhead reach | One arm at a time, 10–15 seconds, 2–3 times [9]; no time given [8] | 10 seconds, twice |
+| Finger spread | Fist, then spread, 10–15 seconds, 2–3 times [9]; 3 seconds [10] | 10 seconds, twice |
+| Ankle points | 2 sets of 5 each foot, leg straight [4]; no count given [8] | 8 times each foot |
 
 Instructions are written in our own words, and the figures are our own drawings. Nothing is copied from these sources.
 
@@ -147,7 +167,7 @@ The quality gate for this project is a build with no compiler warnings, `qmllint
 
 ### M2: Session flow, with Neck and shoulders
 
-- [ ] The home screen lists three routines with their length. Those not yet built are shown as unavailable.
+- [ ] The home screen lists the routines with their length. Those not yet built are shown as unavailable.
 - [ ] Space starts the selected routine, and it runs to the end without further input.
 - [ ] A 5-second gap with the next pose and cue comes before each exercise.
 - [ ] Space pauses and resumes without losing time; the arrows move between exercises.
@@ -155,11 +175,11 @@ The quality gate for this project is a build with no compiler warnings, `qmllint
 - [ ] Exercises with two sides count each side separately.
 - [ ] Repeated exercises show the current repetition.
 
-### M3: Wrists and Back
+### M3: Wrists, Back and Desk reset
 
-- [ ] All exercises in both routines have poses, a cue, a common mistake and a source.
+- [ ] All exercises in these routines have poses, a cue, a common mistake and a source.
 - [ ] Every routine lasts between 2:30 and 3:30.
-- [ ] 1, 2 and 3 select the matching routine.
+- [ ] 1, 2, 3 and 4 select the matching routine.
 
 ### M4: Log, command and safety
 
@@ -186,7 +206,8 @@ The quality gate for this project is a build with no compiler warnings, `qmllint
 2. **Wrists has no strengthening move.** No source was found for a seated one without equipment, so this routine is an exception to the agreed mix.
 3. **Wrists stretches both sides of the forearm.** The palm-down stretch, fingers up, worked the same side as the palm-up one, so the owner replaced it with the back-of-forearm stretch from the same source.
 4. **Back alternates sides** after every repetition, as its sources say. Two of them give no hold, so the side bend and seated march pause for only 1 second.
-5. **Test seams:** the two above are used as proposed, unless the owner objects.
+5. **A fourth routine, Desk reset.** The owner asked for more exercises for computer workers, each checked against several sources. Sources disagree on hold times, so Limber stays inside the range they span. Ankle points carries the chair warning because it lifts a foot. A side press was left out because its sources advise asking a physiotherapist first.
+6. **Test seams:** the two above are used as proposed, unless the owner objects.
 
 ## Out of Scope for Version 1
 

@@ -210,6 +210,11 @@ class LimberTests : public QObject {
         QTest::newRow("upper-body twist") << "twist";
         QTest::newRow("side bend") << "side-bend";
         QTest::newRow("seated march") << "seated-march";
+        QTest::newRow("neck turn") << "neck-turn";
+        QTest::newRow("arm across chest") << "arm-across";
+        QTest::newRow("overhead reach") << "overhead-reach";
+        QTest::newRow("finger spread") << "finger-spread";
+        QTest::newRow("ankle points") << "ankle-points";
     }
 
 private slots:
@@ -226,9 +231,16 @@ private slots:
     }
 
     void figureDrawsTheOtherSide() {
-        const QImage one = draw("side-neck", 1), other = draw("side-neck", 1, Qt::white, Qt::black, false, true);
-        QVERIFY(one != other);
-        QVERIFY(qAbs(pixels(one, Qt::red) - pixels(other, Qt::red)) < 50);
+        for (const Routine &routine : Catalog::routines()) {
+            for (const Exercise &exercise : routine.exercises) {
+                if (exercise.sides != 2)
+                    continue;
+                const QImage one = draw(exercise.id, 1),
+                             other = draw(exercise.id, 1, Qt::white, Qt::black, false, true);
+                QVERIFY2(one != other, qPrintable(exercise.id));
+                QVERIFY2(pixels(other, Qt::red) > 300, qPrintable(exercise.id));
+            }
+        }
     }
 
     void exercisesAreComplete() {
@@ -409,7 +421,7 @@ private slots:
     }
 
     void backExercisesAlternateSides() {
-        const QList<Exercise> exercises = Catalog::routines().last().exercises;
+        const QList<Exercise> exercises = Catalog::routines().at(2).exercises;
         QCOMPARE(exercises.size(), 3);
         Backend backend(false);
         backend.select(2);
@@ -427,9 +439,24 @@ private slots:
     }
 
     void backExercisesCarryTheChairWarning() {
-        const QList<Exercise> exercises = Catalog::routines().last().exercises;
+        const QList<Exercise> exercises = Catalog::routines().at(2).exercises;
         for (const Exercise &exercise : exercises)
             QVERIFY2(exercise.warning.startsWith("Sit on a stable chair"), qPrintable(exercise.id));
+    }
+
+    void deskResetHasItsFiveExercises() {
+        const Routine desk = Catalog::routines().at(3);
+        QCOMPARE(desk.id, QString("desk"));
+        QStringList ids, warned;
+        for (const Exercise &exercise : desk.exercises) {
+            ids << exercise.id;
+            if (!exercise.warning.isEmpty())
+                warned << exercise.id;
+        }
+        QCOMPARE(ids, QStringList({"neck-turn", "arm-across", "overhead-reach", "finger-spread", "ankle-points"}));
+        // Only the one that lifts a foot needs a steady chair.
+        QCOMPARE(warned, QStringList{"ankle-points"});
+        QVERIFY(desk.exercises.last().warning.startsWith("Sit on a stable chair"));
     }
 
     void figureFollowsTheTheme_data() { exercises_data(); }
@@ -675,6 +702,7 @@ private slots:
         QCOMPARE(item(item(root, "routine0"), "length")->property("text").toString(), QString("3 min"));
         QCOMPARE(item(item(root, "routine1"), "length")->property("text").toString(), QString("3 min"));
         QCOMPARE(item(item(root, "routine2"), "length")->property("text").toString(), QString("3 min"));
+        QCOMPARE(item(item(root, "routine3"), "length")->property("text").toString(), QString("3 min"));
 
         // Space starts, and the gap shows both pictures and the cue.
         QTest::keyClick(window, Qt::Key_Space);
@@ -736,6 +764,14 @@ private slots:
         QVERIFY(shown("warning") && text("warning").contains("If it has wheels"));
         backend.advance(6);
         QVERIFY(!shown("warning"));
+        QTest::keyClick(window, Qt::Key_Escape);
+
+        // 4 chooses Desk reset.
+        QTest::keyClick(window, Qt::Key_4);
+        QCOMPARE(backend.selected(), 3);
+        QTest::keyClick(window, Qt::Key_Space);
+        QCOMPARE(text("name"), QString("Neck turn"));
+        QCOMPARE(text("position"), QString("1 of 5"));
         QTest::keyClick(window, Qt::Key_Escape);
 
         auto *help = window->findChild<QObject *>("help");

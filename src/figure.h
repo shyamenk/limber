@@ -3,6 +3,7 @@
 #include <QColor>
 #include <QPainterPath>
 #include <QQuickPaintedItem>
+#include <QTransform>
 #include <functional>
 
 // Draws one exercise, blended between its start pose (progress 0) and its
@@ -29,7 +30,8 @@ signals:
 private:
     QColor mix(qreal foreground) const;
     void paintSideBody(QPainter &p, const QPointF &head, const QPointF &shoulder, bool neckWorks) const;
-    void paintFrontBody(QPainter &p, qreal tilt, bool neckWorks, bool armsRest) const;
+    void paintHead(QPainter &p, const QTransform &place, qreal turn) const;
+    void paintFrontBody(QPainter &p, qreal tilt, qreal turn, bool neckWorks, bool armsRest) const;
     void paintChinTuck(QPainter &p) const;
     void paintShoulderRolls(QPainter &p) const;
     void paintSideNeck(QPainter &p) const;
@@ -41,6 +43,11 @@ private:
     void paintSeatedMarch(QPainter &p) const;
     void paintWristStretch(QPainter &p, bool palmUp) const;
     void paintPalmsTogether(QPainter &p) const;
+    void paintNeckTurn(QPainter &p) const;
+    void paintArmAcross(QPainter &p) const;
+    void paintOverheadReach(QPainter &p) const;
+    void paintFingerSpread(QPainter &p) const;
+    void paintAnklePoints(QPainter &p) const;
 
     QString m_exercise;
     qreal m_progress = 0;
