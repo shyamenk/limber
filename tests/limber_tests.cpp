@@ -205,6 +205,8 @@ class LimberTests : public QObject {
         QTest::newRow("side neck stretch") << "side-neck";
         QTest::newRow("shoulder-blade squeeze") << "blade-squeeze";
         QTest::newRow("palm-up wrist stretch") << "wrist-palm-up";
+        QTest::newRow("palm-down wrist stretch") << "wrist-palm-down";
+        QTest::newRow("palms-together stretch") << "palms-together";
     }
 
 private slots:
@@ -397,7 +399,7 @@ private slots:
 
     void unbuiltRoutinesCannotBeChosen() {
         Backend backend(false);
-        backend.select(1);
+        backend.select(2);
         QCOMPARE(backend.selected(), 0);
         backend.select(7);
         QCOMPARE(backend.selected(), 0);
@@ -644,7 +646,7 @@ private slots:
         // Home lists the routines, with the unbuilt ones marked.
         QVERIFY(shown("home") && !shown("session"));
         QCOMPARE(item(item(root, "routine0"), "length")->property("text").toString(), QString("3 min"));
-        QCOMPARE(item(item(root, "routine1"), "length")->property("text").toString(), QString("Not ready yet"));
+        QCOMPARE(item(item(root, "routine1"), "length")->property("text").toString(), QString("3 min"));
         QCOMPARE(item(item(root, "routine2"), "length")->property("text").toString(), QString("Not ready yet"));
 
         // Space starts, and the gap shows both pictures and the cue.
@@ -690,6 +692,14 @@ private slots:
 
         QTest::keyClick(window, Qt::Key_Escape);
         QVERIFY(shown("home") && !shown("session"));
+
+        // 2 chooses Wrists.
+        QTest::keyClick(window, Qt::Key_2);
+        QCOMPARE(backend.selected(), 1);
+        QTest::keyClick(window, Qt::Key_Space);
+        QCOMPARE(text("name"), QString("Palm-up wrist stretch"));
+        QCOMPARE(text("position"), QString("1 of 3"));
+        QTest::keyClick(window, Qt::Key_Escape);
 
         auto *help = window->findChild<QObject *>("help");
         QTest::keyClick(window, '?');

@@ -27,11 +27,13 @@ signals:
 private:
     QColor mix(qreal foreground) const;
     void paintSideBody(QPainter &p, const QPointF &head, const QPointF &shoulder, bool neckWorks) const;
+    void paintFrontBody(QPainter &p, qreal tilt, bool neckWorks, bool armsRest) const;
     void paintChinTuck(QPainter &p) const;
     void paintShoulderRolls(QPainter &p) const;
     void paintSideNeck(QPainter &p) const;
     void paintBladeSqueeze(QPainter &p) const;
-    void paintWristPalmUp(QPainter &p) const;
+    void paintWristStretch(QPainter &p, bool palmUp) const;
+    void paintPalmsTogether(QPainter &p) const;
 
     QString m_exercise;
     qreal m_progress = 0;

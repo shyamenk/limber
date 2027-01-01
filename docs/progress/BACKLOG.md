@@ -99,18 +99,18 @@ Tasks are in the order they should be done. Each task gets its GitHub issue numb
 
 ## M3 — Wrists and Back
 
-### T7 · feat/wrists-routine · Priority: High · Depends on: T5
+### T7 · #11 · feat/wrists-routine · Priority: High · Depends on: T5
 
 **What:** Add the Wrists routine.
 
 **Acceptance Criteria:**
-- [ ] All three exercises have both poses, a cue, a common mistake and a source.
-- [ ] The routine lasts between 2:30 and 3:30.
-- [ ] 2 selects it.
+- [x] All three exercises have both poses, a cue, a common mistake and a source.
+- [x] The routine lasts between 2:30 and 3:30.
+- [x] 2 selects it.
 
 **Subtasks:**
-- [ ] S1: Palm-down and palms-together figures — depends on: none
-- [ ] S2: Routine data — depends on: S1
+- [x] S1: Palm-down and palms-together figures — depends on: none
+- [x] S2: Routine data — depends on: S1
 
 ### T8 · feat/back-routine · Priority: High · Depends on: T5
 

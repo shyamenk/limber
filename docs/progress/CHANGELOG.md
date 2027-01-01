@@ -10,3 +10,4 @@
 - The Neck and shoulders routine: shoulder rolls, side neck stretch, chin tuck and shoulder-blade squeeze.
 - Guided sessions that advance by themselves, with pause, skip, sides and repetitions.
 - Soft hold and release tones, with a mute that is remembered.
+- The Wrists routine: palm-up, palm-down and palms-together stretches.

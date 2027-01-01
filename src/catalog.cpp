@@ -10,6 +10,9 @@ double Routine::seconds() const {
 QList<Routine> Catalog::routines() {
     const QString posturite = "Posturite, Workstation Exercises";
     const QString posturiteLink = "https://www.qmu.ac.uk/media/8d8921c66873812/workstation-exercises.pdf";
+    const QString kaiser = "Kaiser Permanente, Wrist: Exercises";
+    const QString kaiserLink =
+        "https://healthy.kaiserpermanente.org/health-wellness/health-encyclopedia/he.Wrist-Exercises.ad1518";
 
     // Holds and repetitions stay within what each source says.
     const Exercise shoulderRolls{"shoulder-rolls",
@@ -60,7 +63,43 @@ QList<Routine> Catalog::routines() {
                                 tr("Feel it in your shoulders and upper back."),
                                 "Vanderbilt Health, Simple desk stretches",
                                 "https://my.vanderbilthealth.com/?p=40626"};
+    const Exercise palmUp{"wrist-palm-up",
+                          Exercise::Hold,
+                          2,
+                          15,
+                          2,
+                          2,
+                          tr("Palm-up wrist stretch"),
+                          tr("Arm forward, palm up. Ease your fingers down with your other hand."),
+                          tr("Don't force your fingers. Stop at a mild stretch."),
+                          tr("Feel it along the inside of your forearm."),
+                          kaiser,
+                          kaiserLink};
+    const Exercise palmDown{"wrist-palm-down",
+                            Exercise::Hold,
+                            2,
+                            15,
+                            2,
+                            2,
+                            tr("Palm-down wrist stretch"),
+                            tr("Arm forward, palm down. Ease your fingers up with your other hand."),
+                            tr("Don't force your fingers. Stop at a mild stretch."),
+                            tr("Feel it along the inside of your forearm."),
+                            kaiser,
+                            kaiserLink};
+    const Exercise palmsTogether{"palms-together",
+                                 Exercise::Hold,
+                                 2,
+                                 15,
+                                 2,
+                                 1,
+                                 tr("Palms-together stretch"),
+                                 tr("Palms together below your chin. Slowly lower your hands."),
+                                 tr("Don't let your palms come apart."),
+                                 tr("Feel it under your forearms."),
+                                 kaiser,
+                                 kaiserLink};
     return {{"neck", tr("Neck and shoulders"), {shoulderRolls, sideNeck, chinTuck, bladeSqueeze}},
-            {"wrists", tr("Wrists"), {}},
+            {"wrists", tr("Wrists"), {palmUp, palmDown, palmsTogether}},
             {"back", tr("Back"), {}}};
 }

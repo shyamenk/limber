@@ -107,7 +107,7 @@ All exercises are seated and need only a chair. The source for shoulder rolls ha
 | | Shoulder-blade squeeze (strengthening) | Repeat | Hands behind head, 4–5 seconds, 3–4 times [2] | Yes |
 | Wrists | Palm-up wrist stretch | Hold | Arm forward, palm up, fingers pointing down, 15–30 seconds, 2–4 times [3] | Not stated |
 | | Palm-down wrist stretch | Hold | Arm forward, palm down, fingers pointing up, 15–30 seconds, 2–4 times [3] | Not stated |
-| | Palms-together stretch | Hold | Elbows out, palms together, rotate down, slow count of 10, 3–5 times [1] | Yes |
+| | Palms-together stretch | Hold | Palms together below the chin, lower the hands towards the waist, 15–30 seconds, 2–4 times [3] | Not stated |
 | Back | Upper-body twist | Hold | Arms crossed, turn without moving hips, 5 seconds, 5 times each side [4] | Yes |
 | | Side bend | Repeat | Lean to one side without moving hips, 6–8 times each side [5] | Yes |
 | | Seated march (strengthening) | Repeat | Sit away from the backrest and lift one bent leg at a time, 5 lifts each leg [4] | Yes |
