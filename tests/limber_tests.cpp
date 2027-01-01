@@ -15,6 +15,7 @@
 #include <QtTest>
 
 #include "backend.h"
+#include "catalog.h"
 #include "figure.h"
 #include "theme.h"
 #include "translator.h"
@@ -164,7 +165,7 @@ QMap<QString, bool> translatables(const QString &folder, QStringList *problems) 
 }
 
 QImage draw(const QString &exercise, qreal progress, const QColor &foreground = Qt::white,
-            const QColor &background = Qt::black, bool guides = false) {
+            const QColor &background = Qt::black, bool guides = false, bool mirrored = false) {
     Figure figure;
     figure.setSize({300, 300});
     figure.setProperty("exercise", exercise);
@@ -173,6 +174,7 @@ QImage draw(const QString &exercise, qreal progress, const QColor &foreground = 
     figure.setProperty("background", background);
     figure.setProperty("accent", QColor(Qt::red));
     figure.setProperty("guides", guides);
+    figure.setProperty("mirrored", mirrored);
     QImage image(300, 300, QImage::Format_ARGB32_Premultiplied);
     image.fill(background);
     QPainter painter(&image);
@@ -196,6 +198,9 @@ class LimberTests : public QObject {
     void exercises_data() {
         QTest::addColumn<QString>("exercise");
         QTest::newRow("chin tuck") << "chin-tuck";
+        QTest::newRow("shoulder rolls") << "shoulder-rolls";
+        QTest::newRow("side neck stretch") << "side-neck";
+        QTest::newRow("shoulder-blade squeeze") << "blade-squeeze";
         QTest::newRow("palm-up wrist stretch") << "wrist-palm-up";
     }
 
@@ -208,7 +213,34 @@ private slots:
         const QImage start = draw(exercise, 0), middle = draw(exercise, 0.5), hold = draw(exercise, 1);
         QVERIFY(start != middle);
         QVERIFY(middle != hold);
-        QVERIFY(start != hold);
+        // A roll goes all the way around, back to where it started.
+        QCOMPARE(start == hold, exercise == "shoulder-rolls");
+    }
+
+    void figureDrawsTheOtherSide() {
+        const QImage one = draw("side-neck", 1), other = draw("side-neck", 1, Qt::white, Qt::black, false, true);
+        QVERIFY(one != other);
+        QVERIFY(qAbs(pixels(one, Qt::red) - pixels(other, Qt::red)) < 50);
+    }
+
+    void exercisesAreComplete() {
+        for (const Routine &routine : Catalog::routines()) {
+            for (const Exercise &exercise : routine.exercises) {
+                const QByteArray id = exercise.id.toUtf8();
+                for (const QString &text : {exercise.name, exercise.cue, exercise.mistake, exercise.feel, exercise.source})
+                    QVERIFY2(!text.isEmpty(), id);
+                QVERIFY2(exercise.link.startsWith("https://"), id);
+                QVERIFY2(exercise.move > 0 && exercise.repetitions > 0, id);
+                QVERIFY2(exercise.sides == 1 || exercise.sides == 2, id);
+                QVERIFY2(draw(exercise.id, 0) != draw("none", 0), id);
+            }
+        }
+    }
+
+    void routinesLastAboutThreeMinutes() {
+        for (const Routine &routine : Catalog::routines())
+            QVERIFY2(routine.seconds() >= 150 && routine.seconds() <= 210,
+                     qPrintable(QString("%1: %2 s").arg(routine.id).arg(routine.seconds())));
     }
 
     void figureFollowsTheTheme_data() { exercises_data(); }
